@@ -1,0 +1,1807 @@
+{
+ "headline": "Of 1,453 Local street segments the city counted since 2022, 108 carry more than 2,500 vehicles a day, the city's guideline for a Local street. They are on 84 streets.",
+ "test_sentence": "On counted streets hidden from the model, 25 of its top 100 picks were over the guideline, against 7 in 100 picked at random.",
+ "facts": {
+  "Local_since_2022": {
+   "counted": 1453,
+   "over": 108,
+   "street_names": 84
+  },
+  "Local_since_2015": {
+   "counted": 2960,
+   "over": 242,
+   "street_names": 165
+  },
+  "Collector_since_2022": {
+   "counted": 724,
+   "over": 47,
+   "street_names": 38
+  },
+  "Collector_since_2015": {
+   "counted": 1322,
+   "over": 91,
+   "street_names": 58
+  },
+  "most_over_since_2022": {
+   "Local": [
+    {
+     "segment_id": 438397,
+     "name": "Burbank Dr",
+     "counted_volume": 6864.7,
+     "year": 2024,
+     "count_days": 3
+    },
+    {
+     "segment_id": 9035958,
+     "name": "Chelmsford Ave",
+     "counted_volume": 6552.0,
+     "year": 2026,
+     "count_days": 3
+    },
+    {
+     "segment_id": 30114866,
+     "name": "Portland St",
+     "counted_volume": 6497.0,
+     "year": 2025,
+     "count_days": 3
+    },
+    {
+     "segment_id": 60051309,
+     "name": "Queen Elizabeth Blvd",
+     "counted_volume": 6063.4,
+     "year": 2025,
+     "count_days": 16
+    },
+    {
+     "segment_id": 14673240,
+     "name": "Wood St",
+     "counted_volume": 5886.4,
+     "year": 2026,
+     "count_days": 7
+    },
+    {
+     "segment_id": 30084194,
+     "name": "Scarsdale Rd",
+     "counted_volume": 5638.0,
+     "year": 2024,
+     "count_days": 3
+    },
+    {
+     "segment_id": 1144428,
+     "name": "Murray St",
+     "counted_volume": 5181.7,
+     "year": 2026,
+     "count_days": 3
+    },
+    {
+     "segment_id": 6349994,
+     "name": "D'Arcy St",
+     "counted_volume": 5137.3,
+     "year": 2024,
+     "count_days": 3
+    },
+    {
+     "segment_id": 8540614,
+     "name": "Claxton Blvd",
+     "counted_volume": 4717.3,
+     "year": 2025,
+     "count_days": 3
+    },
+    {
+     "segment_id": 391,
+     "name": "Sutherland Dr",
+     "counted_volume": 4696.7,
+     "year": 2026,
+     "count_days": 3
+    }
+   ],
+   "Collector": [
+    {
+     "segment_id": 14254834,
+     "name": "Millwood Rd",
+     "counted_volume": 21861.3,
+     "year": 2022,
+     "count_days": 3
+    },
+    {
+     "segment_id": 907147,
+     "name": "John Garland Blvd",
+     "counted_volume": 14679.0,
+     "year": 2023,
+     "count_days": 3
+    },
+    {
+     "segment_id": 7622,
+     "name": "Castlefield Ave",
+     "counted_volume": 12540.6,
+     "year": 2023,
+     "count_days": 7
+    },
+    {
+     "segment_id": 970,
+     "name": "Southvale Dr",
+     "counted_volume": 12338.3,
+     "year": 2026,
+     "count_days": 3
+    },
+    {
+     "segment_id": 20042524,
+     "name": "Avondale Ave",
+     "counted_volume": 12297.3,
+     "year": 2024,
+     "count_days": 3
+    },
+    {
+     "segment_id": 107667,
+     "name": "Town Centre Crt",
+     "counted_volume": 11835.3,
+     "year": 2026,
+     "count_days": 3
+    },
+    {
+     "segment_id": 9025,
+     "name": "Humber Blvd",
+     "counted_volume": 11682.3,
+     "year": 2026,
+     "count_days": 3
+    },
+    {
+     "segment_id": 8292452,
+     "name": "Underhill Dr",
+     "counted_volume": 11440.7,
+     "year": 2024,
+     "count_days": 3
+    },
+    {
+     "segment_id": 107225,
+     "name": "Bay Mills Blvd",
+     "counted_volume": 11420.5,
+     "year": 2023,
+     "count_days": 2
+    },
+    {
+     "segment_id": 111858,
+     "name": "Comstock Rd",
+     "counted_volume": 11335.2,
+     "year": 2023,
+     "count_days": 7
+    }
+   ]
+  },
+  "odd_cases": [
+   {
+    "segment_id": 1147346,
+    "name": "Dufferin St",
+    "counted_volume": 13794.0,
+    "year": 2026,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 7935890,
+    "name": "Park Lawn Rd",
+    "counted_volume": 13403.0,
+    "year": 2021,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 14174224,
+    "name": "Moore Ave",
+    "counted_volume": 12128.0,
+    "year": 2022,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 10663577,
+    "name": "Vaughan Rd",
+    "counted_volume": 12026.0,
+    "year": 2021,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 7889,
+    "name": "Vaughan Rd",
+    "counted_volume": 11932.3,
+    "year": 2021,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 1138521,
+    "name": "Duplex Ave",
+    "counted_volume": 11283.7,
+    "year": 2015,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 9909481,
+    "name": "Church St",
+    "counted_volume": 11024.0,
+    "year": 2024,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 9278721,
+    "name": "Rathburn Rd",
+    "counted_volume": 10557.3,
+    "year": 2024,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 910371,
+    "name": "Rathburn Rd",
+    "counted_volume": 10352.3,
+    "year": 2015,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 60048180,
+    "name": "Wilson Heights Blvd",
+    "counted_volume": 10093.3,
+    "year": 2023,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 442338,
+    "name": "Yonge Blvd",
+    "counted_volume": 9924.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 436472,
+    "name": "Cummer Ave",
+    "counted_volume": 9883.0,
+    "year": 2021,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 60007813,
+    "name": "Moore Ave",
+    "counted_volume": 9590.0,
+    "year": 2015,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 7471,
+    "name": "Roselawn Ave",
+    "counted_volume": 9544.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 439609,
+    "name": "York Mills Rd",
+    "counted_volume": 9486.7,
+    "year": 2024,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 10340670,
+    "name": "Ranee Ave",
+    "counted_volume": 9417.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 60048424,
+    "name": "Ranee Ave",
+    "counted_volume": 9253.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 14240235,
+    "name": "Leslie St",
+    "counted_volume": 9196.7,
+    "year": 2026,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 910865,
+    "name": "Martin Grove Rd",
+    "counted_volume": 9006.0,
+    "year": 2021,
+    "count_days": 1,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 1142497,
+    "name": "Old Weston Rd",
+    "counted_volume": 9001.0,
+    "year": 2025,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 60054339,
+    "name": "Martin Grove Rd",
+    "counted_volume": 8948.7,
+    "year": 2021,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 440570,
+    "name": "Wilson Heights Blvd",
+    "counted_volume": 8801.7,
+    "year": 2023,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 439559,
+    "name": "York Mills Rd",
+    "counted_volume": 8729.7,
+    "year": 2021,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 9544276,
+    "name": "Martin Grove Rd",
+    "counted_volume": 8722.0,
+    "year": 2020,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 7123096,
+    "name": "Yonge Blvd",
+    "counted_volume": 8699.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 14069337,
+    "name": "Humberwood Blvd",
+    "counted_volume": 8421.0,
+    "year": 2020,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 440292,
+    "name": "Wilson Heights Blvd",
+    "counted_volume": 8286.0,
+    "year": 2023,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 8351261,
+    "name": "Lower Jarvis St",
+    "counted_volume": 8284.6,
+    "year": 2021,
+    "count_days": 5,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 20230566,
+    "name": "Dundas St W",
+    "counted_volume": 8197.4,
+    "year": 2016,
+    "count_days": 7,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 3154256,
+    "name": "Strachan Ave",
+    "counted_volume": 8192.3,
+    "year": 2026,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 14025444,
+    "name": "Blue Jays Way",
+    "counted_volume": 8182.0,
+    "year": 2022,
+    "count_days": 7,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 60002565,
+    "name": "Humberline Dr",
+    "counted_volume": 8178.3,
+    "year": 2026,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 1142568,
+    "name": "Old Weston Rd",
+    "counted_volume": 7224.4,
+    "year": 2023,
+    "count_days": 7,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 30097455,
+    "name": "Falstaff Ave",
+    "counted_volume": 5580.0,
+    "year": 2015,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 8985340,
+    "name": "Mayfair Ave",
+    "counted_volume": 4929.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 14037052,
+    "name": "Glenarden Rd",
+    "counted_volume": 4174.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 14662717,
+    "name": "Leslie St",
+    "counted_volume": 4169.3,
+    "year": 2023,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 13976055,
+    "name": "Port Union Rd",
+    "counted_volume": 4115.7,
+    "year": 2022,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 13976054,
+    "name": "Port Union Rd",
+    "counted_volume": 3743.7,
+    "year": 2022,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 410,
+    "name": "Parkhurst Blvd",
+    "counted_volume": 3636.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 14203846,
+    "name": "Port Union Rd",
+    "counted_volume": 3419.0,
+    "year": 2022,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 7471864,
+    "name": "Dolores Rd",
+    "counted_volume": 3352.0,
+    "year": 2021,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 438343,
+    "name": "Citation Dr",
+    "counted_volume": 3331.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 440605,
+    "name": "Derrydown Rd",
+    "counted_volume": 3163.0,
+    "year": 2022,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 30153735,
+    "name": "Huron St",
+    "counted_volume": 3077.0,
+    "year": 2015,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 907520,
+    "name": "Fordwich Cres",
+    "counted_volume": 3067.0,
+    "year": 2023,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 60077673,
+    "name": "Keywest Ave",
+    "counted_volume": 3044.0,
+    "year": 2025,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 14188084,
+    "name": "Palace Pier Crt",
+    "counted_volume": 3035.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 439041,
+    "name": "Hawksbury Dr",
+    "counted_volume": 3008.0,
+    "year": 2020,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 8231771,
+    "name": "Claireville Dr",
+    "counted_volume": 2996.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 14668745,
+    "name": "Morningview Trl",
+    "counted_volume": 2975.0,
+    "year": 2015,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 30123529,
+    "name": "Yorkland Blvd",
+    "counted_volume": 2923.7,
+    "year": 2024,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 30121150,
+    "name": "Yorkland Blvd",
+    "counted_volume": 2908.7,
+    "year": 2024,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 8128848,
+    "name": "Huron St",
+    "counted_volume": 2898.0,
+    "year": 2015,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 7726,
+    "name": "Ava Rd",
+    "counted_volume": 2879.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 109187,
+    "name": "Crocus Dr",
+    "counted_volume": 2845.0,
+    "year": 2025,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 441553,
+    "name": "Lindylou Rd",
+    "counted_volume": 2825.0,
+    "year": 2018,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 10034892,
+    "name": "Pape Ave",
+    "counted_volume": 2785.0,
+    "year": 2015,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 9212558,
+    "name": "Rockford Rd",
+    "counted_volume": 2754.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 438347,
+    "name": "Citation Dr",
+    "counted_volume": 2698.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 14037408,
+    "name": "Pape Ave",
+    "counted_volume": 2697.0,
+    "year": 2015,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 445239,
+    "name": "Dane Ave",
+    "counted_volume": 2684.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 9212493,
+    "name": "Rockford Rd",
+    "counted_volume": 2677.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 1137989,
+    "name": "Rosewell Ave",
+    "counted_volume": 2665.0,
+    "year": 2015,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 10379214,
+    "name": "Highland Hill",
+    "counted_volume": 2654.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 9392292,
+    "name": "Windermere Ave",
+    "counted_volume": 2608.0,
+    "year": 2015,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 439107,
+    "name": "Spring Garden Ave",
+    "counted_volume": 2607.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 30009321,
+    "name": "Toledo Rd",
+    "counted_volume": 2594.0,
+    "year": 2020,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 908641,
+    "name": "Chetta Pl",
+    "counted_volume": 2572.0,
+    "year": 2022,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 10158934,
+    "name": "Parkhurst Blvd",
+    "counted_volume": 2555.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   },
+   {
+    "segment_id": 20061910,
+    "name": "Pape Ave",
+    "counted_volume": 2548.0,
+    "year": 2023,
+    "count_days": 3,
+    "odd": "a smaller piece of a street that is mostly a main road"
+   },
+   {
+    "segment_id": 9212517,
+    "name": "Rockford Rd",
+    "counted_volume": 2512.0,
+    "year": 2017,
+    "count_days": 1,
+    "odd": "counted for one day only"
+   }
+  ]
+ },
+ "test": {
+  "groups": {
+   "all": {
+    "streets": 8830,
+    "base_rate": 0.069,
+    "model": {
+     "top_50": {
+      "over": 11,
+      "hit_rate": 0.22,
+      "share_found": 0.018
+     },
+     "top_100": {
+      "over": 25,
+      "hit_rate": 0.25,
+      "share_found": 0.041
+     },
+     "top_200": {
+      "over": 47,
+      "hit_rate": 0.235,
+      "share_found": 0.077
+     }
+    },
+    "classifier": {
+     "top_50": {
+      "over": 15,
+      "hit_rate": 0.3,
+      "share_found": 0.025
+     },
+     "top_100": {
+      "over": 26,
+      "hit_rate": 0.26,
+      "share_found": 0.043
+     },
+     "top_200": {
+      "over": 48,
+      "hit_rate": 0.24,
+      "share_found": 0.079
+     }
+    },
+    "long_street_rule": {
+     "top_50": {
+      "over": 6,
+      "hit_rate": 0.12,
+      "share_found": 0.01
+     },
+     "top_100": {
+      "over": 14,
+      "hit_rate": 0.14,
+      "share_found": 0.023
+     },
+     "top_200": {
+      "over": 26,
+      "hit_rate": 0.13,
+      "share_found": 0.043
+     }
+    },
+    "nearby_load": {
+     "top_50": {
+      "over": 32,
+      "hit_rate": 0.64,
+      "share_found": 0.053
+     },
+     "top_100": {
+      "over": 65,
+      "hit_rate": 0.65,
+      "share_found": 0.107
+     },
+     "top_200": {
+      "over": 107,
+      "hit_rate": 0.535,
+      "share_found": 0.176
+     }
+    }
+   },
+   "Local": {
+    "streets": 6060,
+    "base_rate": 0.072,
+    "model": {
+     "top_50": {
+      "over": 11,
+      "hit_rate": 0.22,
+      "share_found": 0.025
+     },
+     "top_100": {
+      "over": 26,
+      "hit_rate": 0.26,
+      "share_found": 0.059
+     },
+     "top_200": {
+      "over": 47,
+      "hit_rate": 0.235,
+      "share_found": 0.107
+     }
+    },
+    "classifier": {
+     "top_50": {
+      "over": 13,
+      "hit_rate": 0.26,
+      "share_found": 0.03
+     },
+     "top_100": {
+      "over": 21,
+      "hit_rate": 0.21,
+      "share_found": 0.048
+     },
+     "top_200": {
+      "over": 44,
+      "hit_rate": 0.22,
+      "share_found": 0.1
+     }
+    },
+    "long_street_rule": {
+     "top_50": {
+      "over": 11,
+      "hit_rate": 0.22,
+      "share_found": 0.025
+     },
+     "top_100": {
+      "over": 23,
+      "hit_rate": 0.23,
+      "share_found": 0.053
+     },
+     "top_200": {
+      "over": 39,
+      "hit_rate": 0.195,
+      "share_found": 0.089
+     }
+    },
+    "nearby_load": {
+     "top_50": {
+      "over": 35,
+      "hit_rate": 0.7,
+      "share_found": 0.08
+     },
+     "top_100": {
+      "over": 70,
+      "hit_rate": 0.7,
+      "share_found": 0.16
+     },
+     "top_200": {
+      "over": 113,
+      "hit_rate": 0.565,
+      "share_found": 0.258
+     }
+    }
+   },
+   "Collector": {
+    "streets": 2770,
+    "base_rate": 0.061,
+    "model": {
+     "top_50": {
+      "over": 9,
+      "hit_rate": 0.18,
+      "share_found": 0.053
+     },
+     "top_100": {
+      "over": 17,
+      "hit_rate": 0.17,
+      "share_found": 0.1
+     },
+     "top_200": {
+      "over": 33,
+      "hit_rate": 0.165,
+      "share_found": 0.194
+     }
+    },
+    "classifier": {
+     "top_50": {
+      "over": 16,
+      "hit_rate": 0.32,
+      "share_found": 0.094
+     },
+     "top_100": {
+      "over": 23,
+      "hit_rate": 0.23,
+      "share_found": 0.135
+     },
+     "top_200": {
+      "over": 35,
+      "hit_rate": 0.175,
+      "share_found": 0.206
+     }
+    },
+    "long_street_rule": {
+     "top_50": {
+      "over": 7,
+      "hit_rate": 0.14,
+      "share_found": 0.041
+     },
+     "top_100": {
+      "over": 9,
+      "hit_rate": 0.09,
+      "share_found": 0.053
+     },
+     "top_200": {
+      "over": 17,
+      "hit_rate": 0.085,
+      "share_found": 0.1
+     }
+    },
+    "nearby_load": {
+     "top_50": {
+      "over": 18,
+      "hit_rate": 0.36,
+      "share_found": 0.106
+     },
+     "top_100": {
+      "over": 37,
+      "hit_rate": 0.37,
+      "share_found": 0.218
+     },
+     "top_200": {
+      "over": 71,
+      "hit_rate": 0.355,
+      "share_found": 0.418
+     }
+    }
+   },
+   "no_count_nearby": {
+    "streets": 2082,
+    "base_rate": 0.052,
+    "model": {
+     "top_50": {
+      "over": 6,
+      "hit_rate": 0.12,
+      "share_found": 0.056
+     },
+     "top_100": {
+      "over": 15,
+      "hit_rate": 0.15,
+      "share_found": 0.139
+     },
+     "top_200": {
+      "over": 28,
+      "hit_rate": 0.14,
+      "share_found": 0.259
+     }
+    },
+    "classifier": {
+     "top_50": {
+      "over": 14,
+      "hit_rate": 0.28,
+      "share_found": 0.13
+     },
+     "top_100": {
+      "over": 17,
+      "hit_rate": 0.17,
+      "share_found": 0.157
+     },
+     "top_200": {
+      "over": 27,
+      "hit_rate": 0.135,
+      "share_found": 0.25
+     }
+    },
+    "long_street_rule": {
+     "top_50": {
+      "over": 6,
+      "hit_rate": 0.12,
+      "share_found": 0.056
+     },
+     "top_100": {
+      "over": 15,
+      "hit_rate": 0.15,
+      "share_found": 0.139
+     },
+     "top_200": {
+      "over": 26,
+      "hit_rate": 0.13,
+      "share_found": 0.241
+     }
+    }
+   }
+  },
+  "calibration": {
+   "model": [
+    {
+     "streets": 4088,
+     "said": 0.026,
+     "happened": 0.036
+    },
+    {
+     "streets": 2249,
+     "said": 0.071,
+     "happened": 0.062
+    },
+    {
+     "streets": 1907,
+     "said": 0.14,
+     "happened": 0.106
+    },
+    {
+     "streets": 479,
+     "said": 0.239,
+     "happened": 0.194
+    },
+    {
+     "streets": 107,
+     "said": 0.354,
+     "happened": 0.243
+    }
+   ],
+   "classifier": [
+    {
+     "streets": 5781,
+     "said": 0.023,
+     "happened": 0.046
+    },
+    {
+     "streets": 1768,
+     "said": 0.07,
+     "happened": 0.084
+    },
+    {
+     "streets": 933,
+     "said": 0.137,
+     "happened": 0.13
+    },
+    {
+     "streets": 208,
+     "said": 0.239,
+     "happened": 0.178
+    },
+    {
+     "streets": 140,
+     "said": 0.42,
+     "happened": 0.25
+    }
+   ]
+  },
+  "mean_squared_miss_of_chance": {
+   "model": 0.0625,
+   "classifier": 0.0634,
+   "always_say_base_rate": 0.0641
+  },
+  "model_hits_in_top_20_of_each_map_group": [
+   3,
+   4,
+   1,
+   2,
+   9
+  ],
+  "over_if_nearby_count_is_over": 0.462,
+  "over_if_nearby_count_is_within": 0.044,
+  "streets_with_nearby_count_over": 487
+ },
+ "check_first": {
+  "rule": "The 458 highest chances among streets with no count on the same street within 500 m. 458 is how many Local and Collector segments have 2025 as their latest count, so it is about one year of counting.",
+  "lowest_chance_on_list": 0.205
+ },
+ "test_of_both_lists": {
+  "beside_an_over_count": {
+   "streets": 487,
+   "over": 225,
+   "hit_rate": 0.462
+  },
+  "model_where_none_is_near": {
+   "streets": 86,
+   "over": 14,
+   "hit_rate": 0.163
+  },
+  "long_streets_where_none_is_near": {
+   "streets": 86,
+   "over": 13,
+   "hit_rate": 0.151
+  },
+  "model_only_same_total": {
+   "streets": 573,
+   "over": 115,
+   "hit_rate": 0.201
+  },
+  "both_lists_share_of_streets": 0.065,
+  "both_lists_share_of_over_found": 0.393,
+  "base_rate_where_none_is_near": 0.052
+ },
+ "next_to_an_over_count": [
+  9234205,
+  1147359,
+  1147287,
+  1147302,
+  9445894,
+  9445896,
+  111414,
+  6282914,
+  914125,
+  5507892,
+  14037362,
+  20010480,
+  14037286,
+  14037364,
+  14014165,
+  14014164,
+  440071,
+  438654,
+  438613,
+  11267567,
+  14254833,
+  437463,
+  14671376,
+  30114867,
+  14025624,
+  30021301,
+  30021300,
+  898,
+  913441,
+  913422,
+  20048736,
+  445175,
+  20040675,
+  104801,
+  14673490,
+  14045632,
+  14673491,
+  30100235,
+  30100234,
+  20050367,
+  440361,
+  440133,
+  30097454,
+  2377616,
+  14014555,
+  14022770,
+  14022771,
+  436336,
+  20044337,
+  12706442,
+  8985336,
+  30017804,
+  440066,
+  440146,
+  4844980,
+  8339,
+  430,
+  1138389,
+  1138407,
+  2903451,
+  1138373,
+  20056747,
+  20056773,
+  20056852,
+  30118533,
+  30118534,
+  30118512,
+  441360,
+  7641210,
+  5503941,
+  7641195,
+  7641265,
+  907140,
+  290,
+  208,
+  236,
+  483,
+  440831,
+  11272331,
+  30138279,
+  30097143,
+  1142036,
+  1141922,
+  30097135,
+  1138804,
+  437387,
+  30084061,
+  30084062,
+  60025542,
+  60025543,
+  1138855,
+  345,
+  443485,
+  14674893,
+  30073299,
+  14671598,
+  14024953,
+  14024952,
+  14671599,
+  912747,
+  912674,
+  908996,
+  908918,
+  908888,
+  20079155,
+  20079154,
+  1138787,
+  908328,
+  438209,
+  438305,
+  7930777,
+  7941130,
+  438258,
+  14025592,
+  14036109,
+  14025593,
+  14036110,
+  1142477,
+  14066865,
+  14022104,
+  30092049,
+  30092050,
+  441119,
+  60077587,
+  20052939,
+  10513968,
+  30102969,
+  436531,
+  436554,
+  436582,
+  1139011,
+  3890763,
+  109283,
+  1139199,
+  1139057,
+  1138941,
+  9086205,
+  14019917,
+  20110802,
+  907709,
+  20055669,
+  30105850,
+  30105849,
+  7871,
+  7867,
+  441737,
+  441769,
+  107849,
+  30062738,
+  1138976,
+  30010479,
+  9879325,
+  30053506,
+  30053507,
+  14018636,
+  14018638,
+  30043804,
+  30088407,
+  30118701,
+  3569438,
+  12706463,
+  8292509,
+  111881,
+  908012,
+  907977,
+  907999,
+  907920,
+  10034757,
+  10034794,
+  30088610,
+  7955875,
+  30088611,
+  7130374,
+  30067249,
+  10906141,
+  30068421,
+  30068422,
+  1138258,
+  14021106,
+  30089891,
+  30089890,
+  7949911,
+  7949896,
+  205,
+  192,
+  20154395,
+  30020846,
+  30020847,
+  60002152,
+  60002126,
+  7384,
+  20035699,
+  20035698,
+  14014487,
+  14014485,
+  30065717,
+  443845,
+  30108998,
+  30109078,
+  30108999,
+  30109077,
+  4876015,
+  60017508,
+  30078789,
+  14045484,
+  14020567,
+  14020568,
+  10833935,
+  30118749,
+  10334605,
+  20113015,
+  8855169,
+  7471890,
+  7472088,
+  8432059,
+  30009322,
+  1144134,
+  9980271,
+  5439692,
+  3259533,
+  9667989,
+  9941640,
+  7941592,
+  445678,
+  907003,
+  5266174,
+  907011,
+  60012532,
+  907010,
+  1035,
+  8007337,
+  1142078,
+  9278695,
+  9278627,
+  910377,
+  436722,
+  436776,
+  436748,
+  436630,
+  436664,
+  30095869,
+  30095870,
+  9667364,
+  9667947,
+  14036040,
+  6942829,
+  6942833,
+  6942841,
+  30108724,
+  909021,
+  20089622,
+  907893,
+  907868,
+  14134983,
+  14134996,
+  14621056,
+  14621057,
+  442964,
+  1141134,
+  8571207,
+  2944671,
+  2944669,
+  30143616,
+  30143615,
+  440465,
+  11542043,
+  1138653,
+  9667465,
+  9667538,
+  9667548,
+  30011293,
+  14051412,
+  30106813,
+  30106814,
+  20042373,
+  20042335,
+  8771756,
+  8771935,
+  10538387,
+  9340390,
+  20045276,
+  436503,
+  110796,
+  110814,
+  8649643,
+  8649663,
+  8649464,
+  8649542,
+  14022997,
+  437934,
+  1138927,
+  1138945,
+  1138980,
+  1139022,
+  1138953,
+  907494,
+  14672420,
+  30128898,
+  60015630,
+  30135143,
+  30093302,
+  7903,
+  1140984,
+  1141187,
+  30042793,
+  30042792,
+  1138346,
+  60045524,
+  60045523,
+  30032638,
+  105388,
+  2146208,
+  30096337,
+  30096312,
+  30096338,
+  907664,
+  440204,
+  10035766,
+  10036180,
+  30092083,
+  907718,
+  907699,
+  907262,
+  30003277,
+  60049765,
+  30001210,
+  2385193,
+  9486748,
+  30099519,
+  30099520,
+  11092419,
+  30143222,
+  1146752,
+  439628,
+  8231787,
+  441504,
+  4330152,
+  10313258,
+  8000,
+  30093842,
+  30145244,
+  30145243,
+  12353406,
+  10386667,
+  441822,
+  14014191,
+  14014193,
+  30080308,
+  1139434,
+  30118702,
+  30142976,
+  20010479,
+  30069554,
+  20010473,
+  20010472,
+  30007051,
+  1138228,
+  30013699,
+  6686511,
+  1138765,
+  60089873,
+  30093052,
+  11272327,
+  1140474,
+  30145498,
+  7740,
+  7689,
+  7700,
+  14013528,
+  30100039,
+  30100040,
+  909728,
+  436692,
+  9468288,
+  914442,
+  20048257,
+  20048219,
+  20048220,
+  20048256,
+  14019916,
+  14019184,
+  14019183,
+  30146869,
+  30146868,
+  14674056,
+  3333494,
+  14674055,
+  20044465,
+  10279943,
+  10279923,
+  8344649,
+  8676742,
+  30060565,
+  30032725,
+  20045556,
+  441768,
+  20045555,
+  1144293,
+  60049207,
+  30139166,
+  441969,
+  441850,
+  442009,
+  20097397,
+  442030,
+  20097398,
+  30053436,
+  8345038,
+  6942769,
+  30118371,
+  60077511,
+  30022727,
+  30104380,
+  30022713,
+  30073993,
+  1145926,
+  30007410,
+  1146339,
+  1146348,
+  1138735,
+  30013695,
+  30013696,
+  14011906,
+  9011624,
+  8855401,
+  20042534,
+  20042533,
+  7796524,
+  10133707,
+  912402,
+  10133718,
+  60008322,
+  240,
+  188,
+  275,
+  218,
+  30140413,
+  911745,
+  6807239,
+  104945,
+  9313193,
+  60056532,
+  912952,
+  30069661,
+  913011,
+  912905,
+  7872149,
+  6942824,
+  7872163,
+  6942814,
+  14024062,
+  30004682,
+  10035207,
+  30058077,
+  30058074,
+  30058076,
+  10035030,
+  10035142,
+  10034979,
+  1145913,
+  1146180,
+  20229276,
+  908042,
+  908056,
+  30126899,
+  907618,
+  9050,
+  60059940,
+  30071759,
+  911023,
+  2375679,
+  110960,
+  60060828,
+  60008763,
+  60060850,
+  60060829,
+  20054531,
+  20056558,
+  20056559,
+  30118400,
+  12467463,
+  7794415,
+  7794440,
+  7794400,
+  30091469,
+  7825,
+  10158868,
+  10158886,
+  441108,
+  441000,
+  441292,
+  441224,
+  438359,
+  438282,
+  20038761,
+  20139635,
+  1143432,
+  444911,
+  20041256,
+  30088936,
+  1138557,
+  439465,
+  439907,
+  5266274,
+  439716,
+  439372,
+  30135139,
+  30068002,
+  20121428,
+  60011089,
+  60007204,
+  30015409,
+  30068001,
+  9038167,
+  20006264,
+  20056873,
+  30127748,
+  14046773,
+  14018195,
+  60085163,
+  1145352,
+  7569756,
+  1146109,
+  14040686,
+  7571048,
+  7571402,
+  60015142,
+  30103157,
+  7472023,
+  7472020,
+  30093577,
+  14025237,
+  14025236,
+  60027187,
+  8824627,
+  6231656,
+  6947337,
+  6947343,
+  30124226,
+  6947344,
+  30124227,
+  60078250,
+  907859,
+  444562,
+  444468,
+  10379274,
+  9796685,
+  9796763,
+  9422539,
+  9422496,
+  6924708,
+  1145947,
+  1145836,
+  9879630,
+  1145906,
+  111747,
+  10279936,
+  60088354,
+  907639,
+  14676337,
+  2842544,
+  14676282,
+  30020372,
+  437586,
+  437561,
+  30119747,
+  30119749,
+  20043844,
+  446085,
+  30075899,
+  30111785,
+  20052932,
+  30032720,
+  30032724,
+  30118877,
+  20112640,
+  7118485,
+  7118465,
+  9278473,
+  20058442,
+  60071074,
+  7632649,
+  20058435,
+  60071102,
+  20058415,
+  60071101,
+  914650,
+  909478,
+  7792469,
+  909494,
+  30142944,
+  7673788,
+  440209,
+  60026559,
+  12352784,
+  12352785,
+  1146226,
+  8141027,
+  30075921,
+  8292719,
+  30020371,
+  5281650,
+  438152,
+  438019,
+  7974213,
+  7974203,
+  30074466,
+  30097263,
+  30097262,
+  30131925,
+  6942762,
+  7853512,
+  6942752,
+  2903325,
+  12353384,
+  12353383,
+  60078117,
+  60078118,
+  14040075,
+  30096281,
+  60002552,
+  358,
+  107146,
+  10948210,
+  914445,
+  6291811,
+  6291826,
+  442843,
+  60050564,
+  20061909,
+  443860,
+  14019417,
+  14019418,
+  14040702,
+  30017238,
+  30110127,
+  442096,
+  8106340,
+  1143565,
+  909396,
+  909400,
+  909395,
+  909387,
+  909378,
+  909392,
+  906626,
+  8192154,
+  3202291,
+  1138630,
+  105666,
+  30117628,
+  1138974,
+  1138954,
+  1138949,
+  1138955,
+  30145708,
+  14047008,
+  30075918,
+  14020034,
+  14020251,
+  14012021,
+  14020252,
+  14019278,
+  14019136,
+  2767316
+ ],
+ "notes": [
+  "A street beside an over count is the best lead. That is a rule anyone can use without AI.",
+  "Where no count is near, the model does no better than listing long streets that touch a main road. What it adds is a chance for every street.",
+  "High chances are too high: see calibration. Quote the hit rate of the list, not one chance.",
+  "We kept the volume model over the classifier: hits are too close to separate, its chances are nearer the truth, and it needs no second model.",
+  "The city chose which streets to count, so hit rates on uncounted streets may be lower.",
+  "The road file does not say which Local streets are residential. Some of the busiest serve shops, hospitals or industry, and our two odd-case rules do not catch those."
+ ],
+ "status_counts": {
+  "not_counted": 21940,
+  "old_count": 4548,
+  "within": 3949,
+  "check_first": 458,
+  "over": 333
+ }
+}

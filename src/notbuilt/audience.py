@@ -38,7 +38,7 @@ MIN_EFFECTIVE_HOODS = 3
 SPOTS = 15  # length of each list
 SAME_ROAD_METRES = 3000  # one spot per street name within this distance
 COUNTED_SINCE = 2015  # older counts are too old to sell anything on
-ARTERIALS = ["Major Arterial", "Minor Arterial"]  # no ads on residential streets
+ARTERIALS = ["Major Arterial", "Minor Arterial"]  # no ads on side streets
 NEARLY_SAME = 3  # this few spots (or fewer) unlike the busiest list: audience adds little
 
 
@@ -124,6 +124,39 @@ def records(spots):
     return json.loads(table.to_json(orient="records"))
 
 
+def span(values):
+    """"3" or "1 to 3", for counts across the reruns."""
+    low, high = min(values), max(values)
+    return str(low) if low == high else f"{low} to {high}"
+
+
+def pattern(tables, arterial_ids, group):
+    """Does the map of where a group is concentrated survive a rerun?
+
+    Exact "best spots" by index reshuffle, because many nearby roads are almost tied, so the
+    page shades every main road in fifths instead. This checks that the shading is steady.
+    """
+    column = f"{group}_index"
+    base = tables["base"]
+    base = base[base.reliable & base.segment_id.isin(arterial_ids)].set_index("segment_id")[column]
+    agreement, stay = [], []
+    for name in [k for k in tables if k != "base"]:
+        rerun = tables[name].set_index("segment_id")[column].reindex(base.index).dropna()
+        before = base[rerun.index]
+        agreement.append(float(before.rank().corr(rerun.rank())))
+        top = before >= before.quantile(0.8)
+        stay.append(float((rerun[top] >= rerun.quantile(0.8)).mean()))
+    return {
+        "main_road_segments": len(base),
+        "rank_agreement": round(min(agreement), 2),
+        "top_fifth_that_stays": round(min(stay), 2),
+        "line": (
+            f"When the simulation is rerun differently, at least {min(stay):.0%} of the brightest "
+            "fifth stays in the brightest fifth."
+        ),
+    }
+
+
 def rank(pool, tables, shares):
     """For each group: its best spots, the plain busiest list, and how stable both are.
 
@@ -150,7 +183,7 @@ def rank(pool, tables, shares):
             "spots": records(best["base"]),
             "busiest": records(busiest),
         }
-        kept = []  # audience-only spots still listed in each rerun
+        kept = []  # spots still listed in each rerun
         stability[group] = {}
         for name in [k for k in tables if k != "base"]:
             both = scored["base"].merge(scored[name], on="segment_id", suffixes=("", "_alt"))
@@ -165,9 +198,9 @@ def rank(pool, tables, shares):
                 "audience_only_spots_surviving": len(only_audience & alt),
             }
         if differ:
-            span = f"{min(kept)} to {max(kept)}" if min(kept) < max(kept) else str(kept[0])
             groups[group]["plain_line"] += (
-                f" When the simulation is rerun differently, {span} of those {differ} stay listed."
+                f" When the simulation is rerun differently, {span(kept)} of those {differ} "
+                "stay listed."
             )
     return groups, stability
 
@@ -219,6 +252,11 @@ def main():
     shares = {g: hoods[f"g_{g}"].sum() / hoods[d].sum() for g, d in DENOMINATORS.items()}
     pool = counted_arterials()
     groups, stability = rank(pool, tables, shares)
+    classes = pd.read_parquet(config.PROCESSED / "roads.parquet", columns=["segment_id", "road_class"])
+    arterial_ids = classes.segment_id[classes.road_class.isin(ARTERIALS)]
+    for group, found in groups.items():
+        found["pattern"] = pattern(tables, arterial_ids, group)
+        found["pattern_line"] = found["pattern"]["line"]
     report = {
         "rule": (
             f"Arterial roads counted since {COUNTED_SINCE} with a trustworthy mix, ranked by "
@@ -233,7 +271,7 @@ def main():
 
     print(f"{int(result.reliable.sum())} of {len(result)} segments reliable")
     for group, found in groups.items():
-        print(group, found["differ_from_busiest"], stability[group])
+        print(group, found["differ_from_busiest"], found["pattern"])
 
 
 if __name__ == "__main__":

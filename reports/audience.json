@@ -316,7 +316,14 @@
      "estimated_share": 0.1111,
      "score": 4420.0
     }
-   ]
+   ],
+   "pattern": {
+    "main_road_segments": 6264,
+    "rank_agreement": 0.96,
+    "top_fifth_that_stays": 0.87,
+    "line": "When the simulation is rerun differently, at least 87% of the brightest fifth stays in the brightest fifth."
+   },
+   "pattern_line": "When the simulation is rerun differently, at least 87% of the brightest fifth stays in the brightest fifth."
   },
   "tech": {
    "city_share": 0.1092,
@@ -625,7 +632,14 @@
      "estimated_share": 0.0706,
      "score": 2806.0
     }
-   ]
+   ],
+   "pattern": {
+    "main_road_segments": 6264,
+    "rank_agreement": 0.96,
+    "top_fifth_that_stays": 0.83,
+    "line": "When the simulation is rerun differently, at least 83% of the brightest fifth stays in the brightest fifth."
+   },
+   "pattern_line": "When the simulation is rerun differently, at least 83% of the brightest fifth stays in the brightest fifth."
   },
   "finance": {
    "city_share": 0.2154,
@@ -934,7 +948,14 @@
      "estimated_share": 0.1729,
      "score": 6876.0
     }
-   ]
+   ],
+   "pattern": {
+    "main_road_segments": 6264,
+    "rank_agreement": 0.95,
+    "top_fifth_that_stays": 0.81,
+    "line": "When the simulation is rerun differently, at least 81% of the brightest fifth stays in the brightest fifth."
+   },
+   "pattern_line": "When the simulation is rerun differently, at least 81% of the brightest fifth stays in the brightest fifth."
   },
   "health": {
    "city_share": 0.0721,
@@ -1243,7 +1264,14 @@
      "estimated_share": 0.0683,
      "score": 2715.0
     }
-   ]
+   ],
+   "pattern": {
+    "main_road_segments": 6264,
+    "rank_agreement": 0.95,
+    "top_fifth_that_stays": 0.89,
+    "line": "When the simulation is rerun differently, at least 89% of the brightest fifth stays in the brightest fifth."
+   },
+   "pattern_line": "When the simulation is rerun differently, at least 89% of the brightest fifth stays in the brightest fifth."
   },
   "trades": {
    "city_share": 0.1199,
@@ -1552,7 +1580,14 @@
      "estimated_share": 0.1844,
      "score": 7332.0
     }
-   ]
+   ],
+   "pattern": {
+    "main_road_segments": 6264,
+    "rank_agreement": 0.97,
+    "top_fifth_that_stays": 0.88,
+    "line": "When the simulation is rerun differently, at least 88% of the brightest fifth stays in the brightest fifth."
+   },
+   "pattern_line": "When the simulation is rerun differently, at least 88% of the brightest fifth stays in the brightest fifth."
   },
   "sales": {
    "city_share": 0.2393,
@@ -1861,7 +1896,14 @@
      "estimated_share": 0.2565,
      "score": 10201.0
     }
-   ]
+   ],
+   "pattern": {
+    "main_road_segments": 6264,
+    "rank_agreement": 0.95,
+    "top_fifth_that_stays": 0.93,
+    "line": "When the simulation is rerun differently, at least 93% of the brightest fifth stays in the brightest fifth."
+   },
+   "pattern_line": "When the simulation is rerun differently, at least 93% of the brightest fifth stays in the brightest fifth."
   },
   "seniors": {
    "city_share": 0.1655,
@@ -2170,7 +2212,14 @@
      "estimated_share": 0.1537,
      "score": 6112.0
     }
-   ]
+   ],
+   "pattern": {
+    "main_road_segments": 6264,
+    "rank_agreement": 0.93,
+    "top_fifth_that_stays": 0.87,
+    "line": "When the simulation is rerun differently, at least 87% of the brightest fifth stays in the brightest fifth."
+   },
+   "pattern_line": "When the simulation is rerun differently, at least 87% of the brightest fifth stays in the brightest fifth."
   }
  },
  "stability": {

@@ -2,10 +2,11 @@
  "headline": "On streets and map squares hidden from the model, the middle error was 37% and 75% of estimates were within a factor of 2 of the count. Guessing the middle count of each road class gives 40% and 70%.",
  "notes": [
   "Road class does most of the work: compare the model with the class_median baseline.",
-  "Part of the error is in the counts: many last one to three days, some are decades old, and the city says some cover only one direction without saying which.",
-  "The city chose which roads to count, so uncounted roads may differ in ways no test on counted roads can show.",
-  "Do not quote numbers for expressways or ramps. There are only 35 expressway counts, and trees cannot predict above what they have seen, so Highway 401 is probably far too low.",
-  "Importance shows what the model relies on, not what causes traffic. Inputs that overlap, such as the two simulated flows, share credit, so each looks smaller."
+  "Some of the error is in the counts: many last 1 to 3 days, and some cover one direction only.",
+  "The city chose which roads to count, so uncounted roads may differ in ways we cannot test.",
+  "Do not quote numbers for expressways or ramps: only 35 expressway counts, and trees cannot predict above what they have seen, so Highway 401 is probably far too low.",
+  "A simulated flow of zero means the simulation cannot see the street, not that it is empty.",
+  "Importance shows what the model relies on, not what causes traffic."
  ],
  "counted_roads": 13970,
  "uncounted_roads": 29761,
@@ -121,92 +122,16 @@
  },
  "do_simulated_flows_help": {
   "with_flows": {
-   "All": {
-    "n": 13970,
-    "median_abs_pct_error": 37.0,
-    "within_factor_2": 0.747,
-    "r2_log": 0.791
-   },
-   "Collector": {
-    "n": 2770,
-    "median_abs_pct_error": 39.3,
-    "within_factor_2": 0.73,
-    "r2_log": 0.131
-   },
-   "Expressway": {
-    "n": 35,
-    "median_abs_pct_error": 62.2,
-    "within_factor_2": 0.4,
-    "r2_log": -0.061
-   },
-   "Local": {
-    "n": 6136,
-    "median_abs_pct_error": 46.0,
-    "within_factor_2": 0.655,
-    "r2_log": 0.186
-   },
-   "Major Arterial": {
-    "n": 3019,
-    "median_abs_pct_error": 26.0,
-    "within_factor_2": 0.897,
-    "r2_log": 0.082
-   },
-   "Minor Arterial": {
-    "n": 1692,
-    "median_abs_pct_error": 27.6,
-    "within_factor_2": 0.887,
-    "r2_log": 0.076
-   },
-   "Ramp": {
-    "n": 318,
-    "median_abs_pct_error": 56.8,
-    "within_factor_2": 0.557,
-    "r2_log": 0.03
-   }
+   "n": 13970,
+   "median_abs_pct_error": 37.0,
+   "within_factor_2": 0.747,
+   "r2_log": 0.791
   },
   "without_flows": {
-   "All": {
-    "n": 13970,
-    "median_abs_pct_error": 38.1,
-    "within_factor_2": 0.734,
-    "r2_log": 0.782
-   },
-   "Collector": {
-    "n": 2770,
-    "median_abs_pct_error": 40.0,
-    "within_factor_2": 0.717,
-    "r2_log": 0.091
-   },
-   "Expressway": {
-    "n": 35,
-    "median_abs_pct_error": 68.4,
-    "within_factor_2": 0.2,
-    "r2_log": -0.299
-   },
-   "Local": {
-    "n": 6136,
-    "median_abs_pct_error": 46.9,
-    "within_factor_2": 0.643,
-    "r2_log": 0.166
-   },
-   "Major Arterial": {
-    "n": 3019,
-    "median_abs_pct_error": 28.0,
-    "within_factor_2": 0.884,
-    "r2_log": 0.007
-   },
-   "Minor Arterial": {
-    "n": 1692,
-    "median_abs_pct_error": 28.8,
-    "within_factor_2": 0.873,
-    "r2_log": 0.008
-   },
-   "Ramp": {
-    "n": 318,
-    "median_abs_pct_error": 53.8,
-    "within_factor_2": 0.522,
-    "r2_log": -0.053
-   }
+   "n": 13970,
+   "median_abs_pct_error": 38.1,
+   "within_factor_2": 0.734,
+   "r2_log": 0.782
   },
   "squared_error_cut_by_fold": [
    0.066,

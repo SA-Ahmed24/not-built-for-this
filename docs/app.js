@@ -28,12 +28,16 @@ let boxes = []; // [minX, minY, maxX, maxY] per segment
 let members = []; // segment rows of each street
 let joints = new Map(); // "x,y" of a segment end -> street ids meeting there
 let layers = {};
-let oddRows = new Set();
+let besideRows = new Set(); // uncounted, next block counted over
 let view = { k: 1, x: 0, y: 0 }; // screen = world * k + (x, y)
 let drawnView = null;
 let selected = null; // { street, row }
 let spotRows = [];
 let currentView = "street";
+let spotGroup = "students";
+let spotKind = "most"; // or "dense"
+let shade = null; // five Path2D, lowest to highest, while "Most concentrated" is shown
+const SHADES = ["#4a3d70", "#6b55a3", "#9377cc", "#c3adee", "#ffffff"]; // same as style.css
 
 /* ---------- small helpers ---------- */
 
@@ -131,12 +135,23 @@ function drawFull() {
   context.lineCap = "round";
   context.lineJoin = "round";
   const near = Math.min(3, Math.max(0.5, Math.sqrt(view.k / 0.02))); // thicker when zoomed in
+  if (shade) {
+    // Grey streets, so the only colour on the map is the audience pattern.
+    for (const layer of Object.values(layers)) stroke(layer, "#2b333e", 0.6 * near);
+    shade.forEach((path, i) => stroke(path, SHADES[i], (1 + i * 0.5) * near));
+    keepPicture();
+    return;
+  }
   stroke(layers.local, "#323c49", 0.6 * near);
   stroke(layers.collector, "#465263", 0.9 * near);
   stroke(layers.main, "#647184", 1.2 * near);
   stroke(layers.within, "#56b8d6", 0.9 * near);
   stroke(layers.over, "#ff5a36", 6 * near, 0.28); // the glow
   stroke(layers.over, "#ff6a48", 1.9 * near);
+  keepPicture();
+}
+
+function keepPicture() {
   snapshot.width = canvas.width;
   snapshot.height = canvas.height;
   snapshot.getContext("2d").drawImage(canvas, 0, 0);
@@ -456,18 +471,39 @@ function listenToSearch() {
 
 /* ---------- the street card ---------- */
 
-/** Words for one segment: a heading for the verdict and a sentence under it. */
+// Above this the model's chances ran too high in testing (reports/overload.json),
+// so no single figure is printed.
+const TRUSTED_CHANCE = 15;
+
+function oneIn([over, streets]) {
+  return `about 1 in ${Math.round(streets / over)} (${over} of ${streets})`;
+}
+
+/** Why an uncounted stretch is, or isn't, worth checking. */
+function whyUncounted(row) {
+  if (besideRows.has(row)) {
+    const [over, streets] = page.tested.beside;
+    return `A nearby block of this street was counted over the guideline. In testing, ${over} of ${streets} streets like this were over.`;
+  }
+  if (statusOf(row) === "check_first") {
+    return `It is on the model's list. In testing, ${oneIn(page.tested.model)} streets on such a list were over.`;
+  }
+  const chance = data.p[row];
+  if (chance < 0) return "";
+  if (chance > TRUSTED_CHANCE) return "The model rates it higher than most, but its high chances run too high, so no figure is shown.";
+  return `The model puts the chance it is over the guideline at ${percent(chance)}.`;
+}
+
+/** Words for one segment: the verdict, a sentence under it, and its colour. */
 function verdict(row) {
   const status = statusOf(row);
-  const chance = data.p[row];
-  const model = chance < 0 ? "" : `The model puts the chance it is over the guideline at ${percent(chance)}.`;
-  if (status === "over") return ["Over the city's guideline", ""];
-  if (status === "within") return ["Within the city's guideline", ""];
-  if (status === "old_count") return [`Counted in ${data.y[row]}: too old to judge`, `Counts before ${page.recent_year} are not used for a verdict.`];
-  if (status === "check_first") return ["Never counted: worth checking", model];
-  if (status === "not_counted") return ["Never counted", model];
+  if (status === "over") return ["Over the city's guideline", "", status];
+  if (status === "within") return ["Within the city's guideline", "", status];
+  if (status === "old_count") return [`Counted in ${data.y[row]}: too old to judge`, `Counts before ${page.recent_year} are not used for a verdict.`, status];
+  if (status === "check_first" || besideRows.has(row)) return ["Never counted: worth checking", whyUncounted(row), "check_first"];
+  if (status === "not_counted") return ["Never counted", whyUncounted(row), status];
   return [data.v[row] ? "No guideline comparison" : "Never counted",
-    "This page only compares local and collector streets with the guideline."];
+    "This page only compares local and collector streets with the guideline.", status];
 }
 
 function bar(volume, limit) {
@@ -528,7 +564,7 @@ function summary(row) {
     text = `${number(data.v[row])} vehicles a day counted in ${data.y[row]}`;
     if (status === "over" || status === "within") text += `, ${status} the city's guideline for a ${data.l[row] === 2500 ? "local" : "collector"} street`;
   } else {
-    text = status === "check_first" ? "never counted, worth checking" : "never counted";
+    text = status === "check_first" || besideRows.has(row) ? "never counted, worth checking" : "never counted";
   }
   return `${where} (${hood}): ${text}. ${location.origin}${location.pathname}#${slug}`;
 }
@@ -562,7 +598,7 @@ function others(street) {
 function renderCard() {
   const { street, row } = selected;
   const [name, , hood] = data.streets[street];
-  const [title, detail] = verdict(row);
+  const [title, detail, tone] = verdict(row);
   const volume = data.v[row];
   const roadClass = data.classes[data.c[row]];
   const card = $("card");
@@ -572,10 +608,10 @@ function renderCard() {
     volume
       ? el("p", { class: "big" }, number(volume), el("span", { class: "unit" }, ` vehicles a day, counted ${data.y[row]}`))
       : el("p", { class: "note" }, "No vehicle count has been taken on this stretch."),
-    el("p", { class: `verdict ${statusOf(row)}` }, title),
+    el("p", { class: `verdict ${tone}` }, title),
     el("p", { class: "note" }, [detail, guideline(row)].filter(Boolean).join(" ")),
     volume && data.l[row] ? bar(volume, data.l[row]) : "",
-    oddRows.has(row) ? el("p", { class: "note" }, "This count looks unusual next to its surroundings, so treat it with care.") : "",
+    page.odd[row] ? el("p", { class: "note" }, `Treat this count with care: ${page.odd[row]}.`) : "",
     others(street),
     whoDrives(row),
     copyButton(row),
@@ -616,18 +652,34 @@ function listItem(row, detail, stretchName) {
   return el("li", {}, button);
 }
 
-function showGroup(group) {
-  const { spots, line, kept } = page.spots[group];
+function showGroup(group, kind = spotKind) {
+  [spotGroup, spotKind] = [group, kind];
   for (const button of $("groups").children) button.setAttribute("aria-pressed", String(button.dataset.group === group));
-  const [stay, of] = kept ? kept.split(" of ") : ["", ""];
-  $("spot-note").textContent = of
-    ? `${line} Of the ${of} picks not on the busiest-roads list, ${stay} stayed when the simulation started its trips from different points.`
-    : line;
+  for (const button of $("kinds").children) button.setAttribute("aria-pressed", String(button.dataset.kind === kind));
+  const dense = kind === "dense";
+  $("shade-key").hidden = !dense;
+  selected = null;
+  if (dense) {
+    showShading(group);
+    return;
+  }
+  shade = null;
+  const { spots, line } = page.spots[group];
+  $("spot-note").textContent = `Estimate. ${line}`;
   $("spots").replaceChildren(...spots.map(([row, value, where]) => listItem(row,
     `${number(data.v[row])} vehicles a day (counted ${data.y[row]}) · index ${value} (100 is the city average)`, where)));
   spotRows = spots.map(([row]) => row);
-  selected = null;
   fit(spotRows, 2000);
+}
+
+function showShading(group) {
+  const { fifth, part, percent: inPart } = page.shading.groups[group];
+  shade = SHADES.map(() => new Path2D());
+  page.shading.rows.forEach((row, i) => addLine(shade[Number(fifth[i])], lines[row]));
+  $("spot-note").textContent = `Estimate. Of the main-road stretches in the top fifth for ${GROUP_NAMES[group].toLowerCase()}, ${inPart}% are in the ${part} of the city. The broad pattern holds when the simulation is rerun; exact spots do not, so none are ranked.`;
+  $("spots").replaceChildren();
+  spotRows = [];
+  fitCity();
 }
 
 function fillLists() {
@@ -636,9 +688,18 @@ function fillLists() {
     button.addEventListener("click", () => showGroup(group));
     return button;
   }));
-  $("test-result").textContent = page.test.sentence || "The test against random picks is not available yet.";
-  $("next").replaceChildren(...page.next.map((row) =>
-    listItem(row, `Chance it is over: ${percent(data.p[row])} (model estimate)`)));
+  for (const button of $("kinds").children) {
+    button.addEventListener("click", () => showGroup(spotGroup, button.dataset.kind));
+  }
+  const { beside, model, long_streets: long, random } = page.tested;
+  const rate = ([over, streets]) => over / streets;
+  const lead = rate(beside) > rate(model) ? "The stronger of the two leads, and it needs no AI: " : "";
+  $("beside-test").textContent = `${lead}${beside[0]} of ${beside[1]} such streets were over in testing.`;
+  const gap = rate(model) - rate(long);
+  const compared = gap > 0.03 ? "fewer" : gap < -0.03 ? "more" : "about as many";
+  $("test-result").textContent = `${page.test_sentence} Where no count was nearby, ${model[0]} of ${model[1]} were over, against about ${Math.round(random * 100)} in 100 at random. Simply listing long streets that touch a main road found ${long[0]} of ${long[1]}, ${compared}.`;
+  $("next-beside").replaceChildren(...page.next.beside.map((row) => listItem(row, "Next block counted over")));
+  $("next-model").replaceChildren(...page.next.model.map((row) => listItem(row, "On the model's list, no count nearby")));
 }
 
 function showView(name) {
@@ -648,13 +709,13 @@ function showView(name) {
   for (const button of document.querySelectorAll("nav button")) button.setAttribute("aria-pressed", String(button.dataset.view === name));
   $("panel").scrollTop = 0;
   spotRows = [];
+  shade = null;
   if (!data) return;
   if (name === "audience") {
-    const pressed = $("groups").querySelector('[aria-pressed="true"]');
-    showGroup(pressed ? pressed.dataset.group : Object.keys(page.spots)[0]);
+    showGroup(spotGroup);
   } else if (name === "next") {
     selected = null;
-    fit(page.next.length ? page.next : lines.keys());
+    fitCity();
   } else {
     drawFull();
   }
@@ -694,9 +755,8 @@ async function start() {
   }
   prepare();
   buildIndex();
-  oddRows = new Set(page.odd);
-  $("headline").textContent = page.headline
-    || `${number(page.local_over)} of ${number(page.local_counted)} recently counted local street stretches carry more traffic than the city's guideline.`;
+  besideRows = new Set(page.beside);
+  $("headline").textContent = page.headline;
   for (const span of document.querySelectorAll(".recent-year")) span.textContent = page.recent_year;
   fillLists();
   listenToSearch();

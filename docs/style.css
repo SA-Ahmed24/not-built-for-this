@@ -59,7 +59,7 @@ label { display: block; font-weight: 800; font-size: 18px; margin-bottom: 6px; }
 #card h2 { font-size: 26px; margin-bottom: 0; }
 .where { margin: 2px 0 12px; color: var(--soft); }
 .big { font-size: 46px; font-weight: 800; line-height: 1; margin: 0; font-variant-numeric: tabular-nums; }
-.unit { font-size: 16px; font-weight: 400; color: var(--soft); }
+.unit { display: block; margin-top: 4px; font-size: 16px; font-weight: 400; color: var(--soft); }
 .verdict { margin: 14px 0 4px; padding: 10px 12px; border-left: 8px solid var(--soft); background: #19212b; font-weight: 700; font-size: 18px; }
 .verdict.over { border-left-color: var(--over); }
 .verdict.within { border-left-color: var(--within); }
@@ -73,15 +73,23 @@ label { display: block; font-weight: 800; font-size: 18px; margin-bottom: 6px; }
 .mix { margin: 0; padding: 0; list-style: none; }
 .mix li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px solid var(--line); }
 
-.action, #groups button {
+.action, .choices button {
   font: inherit; background: none; color: var(--text); border: 2px solid var(--soft);
   border-radius: 4px; padding: 8px 14px; cursor: pointer;
 }
 .action { margin-top: 18px; font-weight: 700; }
-#groups { display: flex; flex-wrap: wrap; gap: 6px; }
-#groups button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 700; }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; }
+#kinds { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.choices button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 700; }
 .honest { border-left: 3px solid var(--text); padding-left: 10px; }
 .honest:empty { display: none; }
+.ramp { display: flex; align-items: center; gap: 3px; font-size: 13px; color: var(--soft); }
+.ramp span { margin: 0 5px; }
+.ramp i { width: 28px; height: 3px; background: #4a3d70; }
+.ramp i:nth-of-type(2) { height: 5px; background: #6b55a3; }
+.ramp i:nth-of-type(3) { height: 7px; background: #9377cc; }
+.ramp i:nth-of-type(4) { height: 9px; background: #c3adee; }
+.ramp i:nth-of-type(5) { height: 11px; background: #fff; }
 .list { padding-left: 30px; }
 .list li { margin-bottom: 4px; }
 .list button { width: 100%; text-align: left; font: inherit; color: var(--text); background: none; border: 0; border-bottom: 1px solid var(--line); padding: 6px 0; cursor: pointer; }

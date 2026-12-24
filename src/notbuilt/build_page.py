@@ -14,6 +14,7 @@ import pandas as pd
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
+from notbuilt import audience as audience_step
 from notbuilt import config
 
 # Line simplifying tolerance in metres: smaller than a road is wide, so invisible.
@@ -131,7 +132,7 @@ def map_data(table, streets):
         "l": table["limit"].tolist(),
         "v": table.volume.tolist(),
         "y": table.year.tolist(),
-        "p": [-1 if pd.isna(p) else int(round(p * 100)) for p in table.chance],
+        "p": [-1 if pd.isna(p) else round(p * 100) for p in table.chance],
         "g": [encode_line(line) for line in lines],
     }
 
@@ -147,7 +148,7 @@ def who_data(table, audience):
             if name not in names:
                 names.append(name)
             top.append([names.index(name), round(100 * share)])
-        index = [int(round(record[f"{g}_index"])) for g in GROUPS]
+        index = [round(record[f"{g}_index"]) for g in GROUPS]
         rows[str(record["row"])] = [index, top]
     return {"groups": GROUPS, "hoods": names, "rows": rows}
 
@@ -169,48 +170,92 @@ def top_hoods(record):
 
 
 def spot_lists(table, report):
-    """Flash's ranked main-road spots per group, pointed at rows of the map."""
+    """Flash's ranked list per group (where the most drivers are), pointed at map rows."""
     row_of = dict(zip(table.segment_id, table.row))
-    lists = {}
-    for group in GROUPS:
-        found = report["groups"][group]
-        kept = report["stability"][group]["new_starts"]
-        lists[group] = {
-            "spots": [
-                [int(row_of[s["segment_id"]]), int(round(s["index"])), s["cross_streets"]]
-                for s in found["spots"]
-            ],
-            "line": found["plain_line"],
-            "kept": kept["audience_only_spots_surviving"],
-        }
-    return lists
 
+    def rows(spots):
+        return [
+            [int(row_of[s["segment_id"]]), round(s["index"]), s["cross_streets"]]
+            for s in spots
+        ]
 
-def next_list(table):
-    """Uncounted streets on the model's list, highest chance first, one per street."""
-    first = table[table.status == "check_first"].sort_values("chance", ascending=False)
-    return [int(r) for r in first.drop_duplicates("street").head(NEXT_STREETS).row]
-
-
-def page_data(table, audience_report, overload_report):
-    """Headline, test result and the two ranked lists."""
-    spots = spot_lists(table, audience_report)
-    following = next_list(table)
-    over = table[table.status == "over"]
-    local_counted = table[(table["limit"] == 2500) & table.status.isin(["over", "within"])]
     return {
-        "headline": overload_report.get("headline", ""),
-        "test": overload_report.get("test", {}),
-        "odd": sorted(
-            int(r)
-            for r in table.row[table.segment_id.isin(overload_report.get("odd_segment_ids", []))]
-        ),
-        "over_segments": len(over),
-        "local_counted": len(local_counted),
-        "local_over": int((local_counted.status == "over").sum()),
+        group: {
+            "spots": rows(report["groups"][group]["spots"]),
+            "line": report["groups"][group]["plain_line"],
+        }
+        for group in GROUPS
+    }
+
+
+def shading(table, audience):
+    """Every trustworthy main road sorted into fifths by each group's index (0 lowest).
+
+    A ranked list of the most concentrated spots changed too much between reruns,
+    but the overall pattern did not, so the page shades the pattern instead.
+    """
+    merged = table[["row", "segment_id", "road_class"]].merge(audience, on="segment_id")
+    merged = merged[merged.road_class.isin(audience_step.ARTERIALS) & merged.reliable]
+    middles = table.geometry.iloc[merged.row].interpolate(0.5, normalized=True)
+    longitude = middles.to_crs(config.CRS_LATLON).x.to_numpy()
+    part = np.select(
+        [longitude < audience_step.WEST_OF, longitude > audience_step.EAST_OF],
+        ["west", "east"], "middle",
+    )
+    groups = {}
+    for group in GROUPS:
+        ranks = merged[f"{group}_index"].rank(method="first", pct=True).to_numpy()
+        fifth = np.minimum((ranks * 5 - 1e-9).astype(int), 4)
+        shares = pd.Series(part[fifth == 4]).value_counts(normalize=True)
+        groups[group] = {
+            "fifth": "".join(map(str, fifth)),
+            "part": shares.index[0],
+            "percent": round(100 * shares.iloc[0]),
+        }
+    return {"rows": merged.row.tolist(), "groups": groups}
+
+
+def one_per_street(rows, table):
+    """The first row of each street, in the given order, so lists don't repeat."""
+    return [int(r) for r in table.iloc[rows].drop_duplicates("street").row]
+
+
+def next_lists(table, report):
+    """Two reasons to count an uncounted street, kept apart because one is far stronger.
+
+    "beside": the next block of the same street was counted over (already ordered,
+    strongest first). "model": no count nearby, highest chance first.
+    """
+    row_of = dict(zip(table.segment_id, table.row))
+    beside = [int(row_of[i]) for i in report["next_to_an_over_count"]]
+    model = table[table.status == "check_first"].sort_values("chance", ascending=False)
+    return beside, {
+        "beside": one_per_street(beside, table)[:NEXT_STREETS],
+        "model": one_per_street(model.row.tolist(), table)[:NEXT_STREETS],
+    }
+
+
+def page_data(table, audience, audience_report, report):
+    """Headline, test results, caveats and the ranked lists."""
+    row_of = dict(zip(table.segment_id, table.row))
+    beside, lists = next_lists(table, report)
+    tested = report["test_of_both_lists"]
+    return {
+        "headline": report["headline"],
+        "test_sentence": report["test_sentence"],
+        "tested": {
+            "beside": [tested["beside_an_over_count"][k] for k in ("over", "streets")],
+            "model": [tested["model_where_none_is_near"][k] for k in ("over", "streets")],
+            "long_streets": [tested["long_streets_where_none_is_near"][k]
+                             for k in ("over", "streets")],
+            "random": tested["base_rate_where_none_is_near"],
+        },
+        "beside": beside,
+        "next": lists,
+        "odd": {str(row_of[c["segment_id"]]): c["odd"] for c in report["facts"]["odd_cases"]},
         "recent_year": RECENT_YEAR,
-        "spots": spots,
-        "next": following,
+        "spots": spot_lists(table, audience_report),
+        "shading": shading(table, audience),
     }
 
 
@@ -220,13 +265,12 @@ def build():
     table["street"] = split_streets(table)
     table["hood"] = hood_of(table).to_numpy()
     audience = pd.read_parquet(config.PROCESSED / "audience.parquet")
-    report_path = config.REPORTS / "overload.json"
-    report = json.loads(report_path.read_text()) if report_path.exists() else {}
+    report = json.loads((config.REPORTS / "overload.json").read_text())
     spots_report = json.loads((config.REPORTS / "audience.json").read_text())
     return {
         "map": map_data(table, street_list(table)),
         "who": who_data(table, audience),
-        "page": page_data(table, spots_report, report),
+        "page": page_data(table, audience, spots_report, report),
     }
 
 

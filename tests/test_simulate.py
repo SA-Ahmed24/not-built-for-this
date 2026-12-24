@@ -158,3 +158,12 @@ def test_best_spots_skip_nearby_pieces_of_the_same_street():
         }
     )
     assert audience.best_spots(pool, "score").segment_id.tolist() == [1, 3, 4]
+
+
+def test_pattern_notices_when_a_rerun_scrambles_the_map():
+    ids = np.arange(100)
+    base = pd.DataFrame({"segment_id": ids, "tech_index": ids * 1.0, "reliable": True})
+    same = audience.pattern({"base": base, "again": base}, ids, "tech")
+    assert same["rank_agreement"] == 1 and same["top_fifth_that_stays"] == 1
+    flipped = base.assign(tech_index=-base.tech_index)
+    assert audience.pattern({"base": base, "again": flipped}, ids, "tech")["rank_agreement"] == -1

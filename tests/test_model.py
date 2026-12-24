@@ -11,43 +11,38 @@ from notbuilt.config import CRS_METRES
 @pytest.fixture
 def city(monkeypatch):
     """600 counted roads on a 12 km square, with traffic that depends on one input plus noise."""
-    monkeypatch.setattr(model, "SETTINGS", [{"max_iter": 40, "max_leaf_nodes": 4}])  # quick
+    monkeypatch.setattr(model, "TREES", {"max_iter": 40, "max_leaf_nodes": 4})  # quick
     rng = np.random.default_rng(0)
     X = pd.DataFrame(rng.uniform(0, 12_000, (600, 2)), columns=["x", "y"])
     X["class_rank"] = rng.integers(3, 6, 600)
     y = 10 - X["class_rank"].to_numpy() + rng.normal(0, 0.3, 600)
-    names = np.array([f"Street {i}" for i in rng.integers(0, 80, 600)])
+    names = np.array([f"Street {i}" for i in rng.integers(0, 500, 600)])
     return X, y, np.where(X["class_rank"] == 5, "Local", "Collector"), names
 
 
 def test_folds_keep_blocks_and_streets_apart(city):
     X, _, _, names = city
     blocks = model.block_ids(X["x"], X["y"])
-    for kind, groups in [
-        ("street", [names]),
-        ("blocks", [blocks]),
-        ("blocks_and_street", [blocks, names]),
-    ]:
-        folds = model.make_folds(kind, X, names)
-        assert sorted(np.concatenate([test for _, test in folds])) == list(range(600))
-        for train, test in folds:
-            for group in groups:
-                assert not set(group[train]) & set(group[test])
+    folds = model.make_folds(X, names)
+    assert sorted(np.concatenate([test for _, test in folds])) == list(range(600))
+    for train, test in folds:
+        assert not set(blocks[train]) & set(blocks[test])
+        assert not set(names[train]) & set(names[test])
 
 
 def test_held_out_answers_cannot_reach_the_model(city):
     """Changing the counts in one fold must not change that fold's own predictions or range."""
     X, y, classes, names = city
-    before, _ = model.validate("blocks", X, y, classes, names)
+    before, _ = model.validate(X, y, classes, names)
     changed = np.where(before["fold"] == 0, y + 5, y)
-    after, _ = model.validate("blocks", X, changed, classes, names)
+    after, _ = model.validate(X, changed, classes, names)
     first = before["fold"] == 0
-    columns = ["model", "linear", "class_median", "factor"]
+    columns = ["model", "class_median", "factor"]
     pd.testing.assert_frame_equal(before.loc[first, columns], after.loc[first, columns])
 
 
 def test_range_covers_about_80_percent(city):
-    held_out, _ = model.validate("blocks", *city)
+    held_out, _ = model.validate(*city)
     assert 0.74 < model.coverage(held_out)["actual"] < 0.86
 
 
@@ -60,9 +55,9 @@ def test_range_factor_uses_the_right_rank():
 def test_score_on_known_errors():
     actual = pd.Series(np.log([100.0, 1000.0, 1000.0]))
     guess = pd.Series(np.log([100.0, 1400.0, 3000.0]))
-    result = model.score(actual, guess, pd.Series(["Local"] * 3))
+    result = model.score(actual, guess)
     assert result["median_abs_pct_error"] == pytest.approx(40)
-    assert result["within_factor_1.5"] == result["within_factor_2"] == pytest.approx(0.667)
+    assert result["within_factor_2"] == pytest.approx(0.667)
 
 
 def test_confidence_needs_a_narrow_range_and_enough_counts():

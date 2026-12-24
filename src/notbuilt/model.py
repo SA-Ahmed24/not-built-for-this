@@ -222,7 +222,7 @@ def importance(models, X, y):
 
 
 def confidence_label(road_class, factors, n_counts):
-    """The label for uncounted roads of one class. See MEDIUM_MAX_FACTOR for the reasoning."""
+    """How far to trust the estimate for uncounted roads of one class. See MEDIUM_MAX_FACTOR."""
     enough = n_counts.get(road_class, 0) >= MEDIUM_MIN_COUNTS
     return "medium" if enough and factors[road_class] <= MEDIUM_MAX_FACTOR else "low"
 
