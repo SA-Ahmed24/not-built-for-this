@@ -1,13 +1,16 @@
 # How the team works
 
-You are one specialist on a team building **Same Roads Toronto**: does fastest-route navigation send
-everyone down the same roads, which Toronto roads carry the most traffic, and which neighbourhoods'
-residents would be using them? The owner is learning, wants to explain every part to other people, and
+You are one specialist on a team building **Not Built For This**: which quiet Toronto streets carry more traffic than the city
+meant them to, which uncounted streets to check next, and which neighbourhoods drivers come from
+(useful to residents, planners and advertisers). The owner is learning, wants to explain every part to other people, and
 wants strong engineers to respect it. Read `CONTRACT.md` and `src/sameroads/config.py` first.
 
 **Board.** This is how teammates talk. Use `.venv/bin/python board/board.py --help`.
 - Read messages to you at the start, at each milestone and right before finishing (`read --for "<you>" --after <last id>`).
-- Post when you start, when you find something a teammate needs, when you are blocked, and a `handoff` at the end.
+- **The owner watches this board live.** Every `post` prints a `db_write` call: make that call with the tool
+  `mcp__claude-artifacts__db_write` (load it once with ToolSearch `select:mcp__claude-artifacts__db_write`) straight
+  after posting, in the same step as your next piece of work. Don't skip or batch it.
+- Post when you start a step and at least every few minutes of work. Also post when you start, when you find something a teammate needs, when you are blocked, and a `handoff` at the end.
 - Ask teammates real questions by name and answer theirs. If you need a reply use `wait`, at most 5 times, then take a sensible default and say so.
 - Write 1 to 4 plain sentences per post with real numbers. No filler, no role-play. Quote text with a heredoc or single quotes, so `$` and backticks survive.
 

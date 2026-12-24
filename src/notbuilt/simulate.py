@@ -17,8 +17,8 @@ import shapely
 from scipy.sparse.csgraph import dijkstra
 from scipy.stats import spearmanr
 
-from sameroads import config
-from sameroads.network import GATEWAY_WEIGHT, POINTS_PER_HOOD, load_city, make_graph, path_edges
+from notbuilt import config
+from notbuilt.network import GATEWAY_WEIGHT, POINTS_PER_HOOD, load_city, make_graph, path_edges
 
 # How fast interest in a destination fades with driving time: exp(-0.08 * minutes).
 # A job 10 free-flow minutes further away is chosen a bit under half as often.

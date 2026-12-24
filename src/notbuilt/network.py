@@ -10,7 +10,7 @@ import shapely
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import connected_components
 
-from sameroads import config
+from notbuilt import config
 
 # A highway entrance carries several times the cars of a main street.
 GATEWAY_WEIGHT = {"Expressway": 5.0, "Major Arterial": 1.0}
@@ -19,6 +19,10 @@ GATEWAY_MERGE_METRES = 400  # road ends closer than this are one gateway
 # (lat, lon) of the south-west and south-east corners of the city. Boundary points
 # below the straight line between them face Lake Ontario.
 LAKESHORE_LINE = [(43.590, -79.540), (43.790, -79.130)]
+
+# Cars can only leave a highway at a shallow angle. Anything meeting a through
+# expressway more sharply than this is a bridge or underpass, not a junction.
+DIVERGE_DEGREES = 45
 
 POINTS_PER_HOOD = 5  # random starting intersections per neighbourhood
 TINY_MINUTES = 0.001  # every edge needs a positive time so routes have a clear order
@@ -66,6 +70,64 @@ def largest_component(n, u, v):
     matrix = csr_matrix((np.ones(len(u)), (u, v)), shape=(n, n))
     _, label = connected_components(matrix, directed=True, connection="strong")
     return label == np.bincount(label).argmax()
+
+
+def headings(geometry, at_start):
+    """Compass angle (degrees) of each road line as it leaves one of its ends."""
+    reach = np.minimum(15, shapely.length(geometry))  # look 15 m along the road
+    far = shapely.length(geometry) - reach
+    here = shapely.line_interpolate_point(geometry, np.where(at_start, 0, shapely.length(geometry)))
+    there = shapely.line_interpolate_point(geometry, np.where(at_start, reach, far))
+    step = shapely.get_coordinates(there) - shapely.get_coordinates(here)
+    return np.degrees(np.arctan2(step[:, 1], step[:, 0]))
+
+
+def angle_between(a, b):
+    """Smallest angle between two headings, 0 to 180."""
+    return np.abs((a - b + 180) % 360 - 180)
+
+
+def split_overpasses(roads):
+    """Disconnect highways from the roads that only cross above or below them.
+
+    The city file puts a shared node wherever two lines cross, even on a bridge.
+    Without this step, simulated cars hop onto the Gardiner from Yonge Street.
+    Where an expressway carries straight on through a node, it (and any ramp
+    leaving at a shallow angle) is moved to its own copy of that node.
+    """
+    geometry = roads.geometry.values
+    n = len(roads)
+    ends = pd.DataFrame(
+        {
+            "row": np.r_[np.arange(n), np.arange(n)],
+            "end": np.repeat(["from_node", "to_node"], n),
+            "node": np.r_[roads.from_node, roads.to_node],
+            "heading": np.r_[headings(geometry, True), headings(geometry, False)],
+            "road_class": np.r_[roads.road_class, roads.road_class],
+        }
+    )
+    roads = roads.copy()
+    next_id = int(ends.node.max()) + 1
+    crossed = ends.node[ends.road_class == "Expressway"]
+    for _, here in ends[ends.node.isin(crossed)].groupby("node"):
+        left = here
+        while len(left) > 2:
+            highway = left[left.road_class == "Expressway"]
+            angles = highway.heading.to_numpy()
+            gap = angle_between(angles[:, None], angles[None, :])
+            if len(angles) < 2 or gap.max() < 180 - DIVERGE_DEGREES:
+                break  # no expressway carries straight on here
+            axis = angles[np.unravel_index(gap.argmax(), gap.shape)[0]]
+            turn = angle_between(left.heading.to_numpy(), axis)
+            along = np.minimum(turn, 180 - turn) <= DIVERGE_DEGREES
+            level = left[along & left.road_class.isin(["Expressway", "Ramp"])]
+            left = left.drop(level.index)
+            if len(left) == 0:
+                break  # nothing crosses, so there is nothing to disconnect
+            for row, end in zip(level.row, level.end):
+                roads.loc[roads.index[row], end] = next_id
+            next_id += 1
+    return roads
 
 
 def node_positions(roads, nodes):
@@ -192,6 +254,7 @@ def load_city():
     """Everything a routing step needs, built from the prepared files."""
     roads = gpd.read_parquet(config.PROCESSED / "roads.parquet").reset_index(drop=True)
     hoods = gpd.read_parquet(config.PROCESSED / "hoods.parquet").reset_index(drop=True)
+    roads = split_overpasses(roads)
     nodes, edges = directed_edges(roads)
     xy = node_positions(roads, nodes)
     boundary = hoods.geometry.buffer(20).union_all().buffer(-20)  # close slivers between hoods

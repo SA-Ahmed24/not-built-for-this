@@ -19,7 +19,8 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from threadpoolctl import threadpool_limits
 
-from sameroads.config import CRS_LATLON, CRS_METRES, PROCESSED, REPORTS, ROAD_CLASSES, SEED
+from notbuilt.config import CRS_LATLON, CRS_METRES, PROCESSED, REPORTS, ROAD_CLASSES, SEED
+from notbuilt.network import split_overpasses
 
 # Counts span 1993 to 2026. Uncounted roads are predicted for the last complete year of data.
 PREDICT_YEAR = 2025
@@ -73,7 +74,10 @@ def build_features(roads, hoods, flows=None):
     )
     at_node = ends.groupby("node")["rank"].size()
     first, last = roads["from_node"].map(at_node) - 1, roads["to_node"].map(at_node) - 1
-    f["roads_at_ends_min"], f["roads_at_ends_max"] = np.minimum(first, last), np.maximum(first, last)
+    f["roads_at_ends_min"], f["roads_at_ends_max"] = (
+        np.minimum(first, last),
+        np.maximum(first, last),
+    )
     touching = ends.merge(ends, on="node", suffixes=("", "_other"))
     touching = touching[touching["road"] != touching["road_other"]]
     best = touching.groupby("road")["rank_other"].min()
@@ -295,12 +299,143 @@ def make_predictions(roads, X_all, model, factors, counts, held_out):
     factor.loc[seen] = held_out["factor"].to_numpy()
     label.loc[seen] = "counted"
     volume = np.exp(log_volume)
-    return pd.DataFrame(
-        {
-            "predicted_volume": volume,
-            "low": volume / factor,
-            "high": volume * factor,
-            "observed_volume": counts.set_index("segment_id")["daily_volume"],
-            "confidence": label,
-        }
-    ).rename_axis("segment_id").loc[roads["segment_id"]].reset_index()
+    return (
+        pd.DataFrame(
+            {
+                "predicted_volume": volume,
+                "low": volume / factor,
+                "high": volume * factor,
+                "observed_volume": counts.set_index("segment_id")["daily_volume"],
+                "confidence": label,
+            }
+        )
+        .rename_axis("segment_id")
+        .loc[roads["segment_id"]]
+        .reset_index()
+    )
+
+
+def plain_notes(best, easy):
+    """The limits, in plain English, next to the numbers they apply to."""
+    left, middle, good_fit = (
+        best["r2_log_within_class"],
+        easy["median_abs_pct_error"],
+        best["geh_under_5"],
+    )
+    return [
+        (
+            "Most of the R2 comes from knowing the road class. r2_log_within_class is the share of "
+            f"the remaining difference between roads that is explained: {left:.2f}, which is modest."
+        ),
+        (
+            f"The random split looks better (middle error {middle:.0f}%) because pieces of the same "
+            "street sit in both training and test, so the model can partly copy the answer."
+        ),
+        (
+            "Part of the error is in the counts: many last one to three days, some are decades old, "
+            "and the City says some cover only one direction without saying which."
+        ),
+        (
+            "The counted roads are not a random sample, so uncounted roads may differ in ways no "
+            "test on counted roads can show."
+        ),
+        (
+            "Do not quote numbers for expressways or ramps. There are only 35 expressway counts, "
+            "mostly single carriageways, and the largest is 93,137. Trees cannot predict above what "
+            "they have seen, so busy parts of Highway 401 are probably far too low and the true "
+            "volume may lie outside the range."
+        ),
+        "Estimates are typical (median-like) values. Adding them up understates the total.",
+        (
+            "On counted roads, predicted_volume comes from a model that had that map square hidden, "
+            f"for the count's own year. Uncounted roads are predicted for {PREDICT_YEAR}."
+        ),
+        (
+            "Importance shows what the model relies on, not what causes traffic. Inputs that "
+            "overlap, such as the two simulated flows, share credit, so each looks smaller."
+        ),
+        (
+            "GEH is the traffic engineers' measure of hourly fit. Under 5 is good, and engineering "
+            f"models are usually expected to reach it on 85% of roads. Ours reaches "
+            f"{100 * good_fit:.0f}%, assuming {100 * PEAK_HOUR_SHARE:.0f}% of daily traffic falls "
+            "in the busiest hour, so this is not an engineering-grade traffic model."
+        ),
+    ]
+
+
+def main():
+    roads = gpd.read_parquet(PROCESSED / "roads.parquet")
+    hoods = gpd.read_parquet(PROCESSED / "hoods.parquet")
+    counts = pd.read_parquet(PROCESSED / "counts.parquet")
+    flows = pd.read_parquet(PROCESSED / "flows.parquet")
+
+    columns = FEATURES + FLOWS
+    # The City joins roads that only cross on a bridge. Undo that before looking at road ends.
+    X_all = build_features(split_overpasses(roads), hoods, flows)
+    X_all = X_all.assign(year=PREDICT_YEAR)[columns]
+    row = pd.Series(roads.index, roads["segment_id"]).loc[counts["segment_id"]].to_numpy()
+    X = X_all.iloc[row].assign(year=counts["year"].to_numpy()).reset_index(drop=True)
+    y = np.log(counts["daily_volume"].to_numpy())
+    classes, names = roads["road_class"].to_numpy()[row], roads["name"].to_numpy()[row]
+
+    held_out, fitted = {}, {}
+    for kind in ("random", "street", "blocks", "blocks_and_street"):
+        held_out[kind], fitted[kind] = validate(kind, X, y, classes, names)
+        print(f"{kind:18}", score_all(held_out[kind])["All"])
+    without_flows, _ = validate("blocks", X[FEATURES], y, classes, names)
+    blocks = held_out["blocks"]
+
+    model, factors, settings = fit_with_range(X, y, classes, names)
+    predictions = make_predictions(roads, X_all, model, factors, counts, blocks)
+    predictions.to_parquet(PROCESSED / "predictions.parquet", index=False)
+
+    scores = {
+        kind: {name: score_all(table, name) for name in ("model", "linear", "class_median")}
+        for kind, table in held_out.items()
+    }
+    ablation = compare_flows(blocks, without_flows)
+    ranges = coverage(blocks) | {"factor_by_class": {k: round(v, 2) for k, v in factors.items()}}
+    best, plain = scores["blocks"]["model"]["All"], scores["blocks"]["class_median"]["All"]
+    easy = scores["random"]["model"]["All"]
+    report = {
+        "headline": (
+            f"In parts of the city the model had not seen, the middle error was "
+            f"{best['median_abs_pct_error']:.0f}% and {100 * best['within_factor_2']:.0f}% of "
+            f"estimates were within a factor of 2 of the count (R2 {best['r2_log']:.2f} on log "
+            f"volume). Simply using the median of each road class gives "
+            f"{plain['median_abs_pct_error']:.0f}%, {100 * plain['within_factor_2']:.0f}% and "
+            f"{plain['r2_log']:.2f}."
+        ),
+        "notes": plain_notes(best, easy),
+        "sample_sizes": {
+            "counted_roads": len(counts),
+            "uncounted_roads": len(roads) - len(counts),
+            "map_squares": len(np.unique(block_ids(X["x"], X["y"]))),
+            "counts_by_class": pd.Series(classes).value_counts().to_dict(),
+        },
+        "validation": scores,
+        "range_80": ranges,
+        "do_simulated_flows_help": ablation,
+        "simulated_flow_vs_counts": flow_check(flows, counts, roads),
+        "importance": importance(fitted["blocks"], X, y),
+        "confidence_rule": (
+            f"counted = the City counted it. medium = uncounted, and for its road class the 80% "
+            f"range is no wider than dividing or multiplying by {MEDIUM_MAX_FACTOR:.0f}, based on "
+            f"at least {MEDIUM_MIN_COUNTS} counts. low = any other uncounted road."
+        ),
+        "confidence_counts": predictions["confidence"].value_counts().to_dict(),
+        "settings": settings,
+        "predict_year": PREDICT_YEAR,
+    }
+    REPORTS.mkdir(exist_ok=True)
+    (REPORTS / "model.json").write_text(json.dumps(report, indent=1))
+    print(report["headline"])
+    print("80% range:", ranges)
+    print("Flows:", ablation)
+    print(predictions["confidence"].value_counts().to_dict())
+
+
+if __name__ == "__main__":
+    # A few threads are as fast as all of them, and leave the computer usable.
+    with threadpool_limits(4):
+        main()

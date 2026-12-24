@@ -1,7 +1,9 @@
+import geopandas as gpd
 import numpy as np
 import pandas as pd
+import shapely
 
-from sameroads import audience, network, simulate
+from notbuilt import audience, network, simulate
 
 
 def toy_roads(rows):
@@ -103,3 +105,35 @@ def test_audience_index_compares_the_road_mix_with_the_city():
     assert np.isclose(result.tech_index[8], 100)
     # Segment 7 has one neighbourhood only and 9 has no trips at all.
     assert result.reliable.tolist() == [False, True, False]
+
+
+def test_a_street_passing_under_an_expressway_is_not_connected_to_it():
+    # Node 0 is where an east-west expressway crosses a north-south street.
+    roads = gpd.GeoDataFrame(
+        {
+            "from_node": [1, 0, 3, 0],
+            "to_node": [0, 2, 0, 4],
+            "road_class": ["Expressway", "Expressway", "Local", "Local"],
+        },
+        geometry=shapely.linestrings(
+            [[[-100, 0], [0, 0]], [[0, 0], [100, 0]], [[0, -100], [0, 0]], [[0, 0], [0, 100]]]
+        ),
+    )
+    out = network.split_overpasses(roads)
+    assert out.to_node[0] == out.from_node[1] != 0  # expressway goes straight on
+    assert out.to_node[2] == out.from_node[3] == 0  # street keeps the original node
+
+
+def test_an_expressway_that_ends_at_a_street_stays_connected():
+    roads = gpd.GeoDataFrame(
+        {
+            "from_node": [1, 2, 0],
+            "to_node": [0, 0, 3],
+            "road_class": ["Expressway", "Major Arterial", "Major Arterial"],
+        },
+        geometry=shapely.linestrings(
+            [[[0, -100], [0, 0]], [[-100, 0], [0, 0]], [[0, 0], [100, 0]]]
+        ),
+    )
+    out = network.split_overpasses(roads)
+    assert out.from_node.tolist() == [1, 2, 0] and out.to_node.tolist() == [0, 0, 3]

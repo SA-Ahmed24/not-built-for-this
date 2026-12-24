@@ -13,7 +13,7 @@ neighbourhood and are left out of the mix.
 import numpy as np
 import pandas as pd
 
-from sameroads import config
+from notbuilt import config
 
 # Each group's share is its count divided by this column (see prepare.py).
 DENOMINATORS = {

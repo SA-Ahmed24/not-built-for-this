@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Same Roads mission board</title>
-<meta name="claude:search" content="A message board for a team of AI agents building a Toronto road traffic project. Shows each agent, its job and model, its review scores, and every message, question, finding and review in order. Filter by agent or message type. Also called an agent chat log or team activity feed.">
+<title>Not Built For This: mission board</title>
+<meta name="claude:search" content="A message board for a team of AI agents building a Toronto street traffic project. Shows each agent, its job and model, its review scores, and every message, question, finding and review in order. Filter by agent or message type. Also called an agent chat log or team activity feed.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -26,7 +26,7 @@ article p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;max-width:7
 .scores{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;font-weight:700}
 footer{padding:32px 0;color:var(--soft)}
 </style></head><body>
-<header><div class="wrap"><h1>Same Roads mission board</h1><p id="status"></p></div></header>
+<header><div class="wrap"><h1>Not Built For This: mission board</h1><p id="status"></p></div></header>
 <main class="wrap">
 <h2>The team</h2><div id="team"></div>
 <h2>Messages</h2>
@@ -40,7 +40,8 @@ footer{padding:32px 0;color:var(--soft)}
 </main>
 <script>
 {
-const messages = /*MESSAGES*/[];
+const byId = new Map(/*MESSAGES*/[].map(m => [m.id, m]));
+let messages = [];
 const team = [
   ["Fury", "Lead: plans, coaches, reviews", "Opus", "#30323b"],
   ["Oracle", "Data: finds and cleans the facts", "Sonnet", "#0b7a75"],
@@ -59,16 +60,30 @@ const make = (tag, cls, text) => { const e = document.createElement(tag); if (cl
 const face = name => { const t = team.find(t => t[0] === name); const e = make("div", "face", name.split(" ").map(w => w[0]).join("")); e.style.background = t ? t[3] : "#666"; return e; };
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
 
-for (const [name, job, model] of team) {
-  const all = messages.filter(m => m.type === "review" && m.to === name).flatMap(m => Object.values(m.scores || {}));
-  const row = make("div", "agent"), body = make("div");
-  body.append(make("b", "", name), make("small", "", job), make("small", "", `${model} · ${all.length ? "average review " + mean(all).toFixed(1) + " / 5" : "not reviewed yet"}`));
-  row.append(face(name), body); $("team").append(row);
-  $("who").append(new Option(name, name));
+for (const [name] of team) $("who").append(new Option(name, name));
+
+const ago = time => {
+  const minutes = Math.round((Date.now() - new Date(time)) / 60000);
+  return minutes < 1 ? "just now" : minutes < 60 ? `${minutes} min ago` : minutes < 1440 ? `${Math.round(minutes / 60)} h ago` : `${Math.round(minutes / 1440)} d ago`;
+};
+
+// Team cards, header line and message types. Runs after every change and once a minute for the times.
+function summary() {
+  $("team").replaceChildren(...team.map(([name, job, model]) => {
+    const scores = messages.filter(m => m.type === "review" && m.to === name).flatMap(m => Object.values(m.scores || {}));
+    const latest = messages.filter(m => m.from === name).at(-1);
+    const row = make("div", "agent"), body = make("div");
+    body.append(make("b", "", name), make("small", "", job),
+      make("small", "", `${model} · ${scores.length ? "average review " + mean(scores).toFixed(1) + " / 5" : "not reviewed yet"}`),
+      make("small", "", latest ? `Last message ${ago(latest.time)}` : "Not started"));
+    row.append(face(name), body);
+    return row;
+  }));
+  const last = messages.at(-1);
+  $("status").textContent = last ? `${live}${messages.length} messages. Last one from ${last.from}, ${ago(last.time)}.` : "No messages yet.";
+  const known = new Set([...$("kind").options].map(o => o.value));
+  for (const kind of new Set(messages.map(m => m.type))) if (!known.has(kind)) $("kind").append(new Option(kind[0].toUpperCase() + kind.slice(1), kind));
 }
-for (const kind of [...new Set(messages.map(m => m.type))]) $("kind").append(new Option(kind[0].toUpperCase() + kind.slice(1), kind));
-const last = messages.at(-1);
-$("status").textContent = last ? `${messages.length} messages. Last one from ${last.from} at ${last.time.replace("T", " ").slice(0, 16)}.` : "No messages yet.";
 
 function draw() {
   const who = $("who").value, kind = $("kind").value;
@@ -82,8 +97,26 @@ function draw() {
   }));
 }
 for (const id of ["who", "kind", "order"]) $(id).addEventListener("change", draw);
-draw();
-// The local copy refreshes itself so new messages appear while agents work.
-if (location.protocol === "file:" || location.hostname === "localhost") setInterval(() => { if (!$("who").value && !$("kind").value && scrollY < 200) location.reload(); }, 15000);
+let live = "";
+function refresh() {
+  messages = [...byId.values()].sort((a, b) => a.id - b.id);
+  summary();
+  draw();
+}
+refresh();
+setInterval(summary, 60000);
+
+// Online copy: listen to the shared database, so each message appears as it is written.
+(async () => {
+  const db = await window.claude?.use?.("db");
+  if (!db) return;
+  db.collection("messages").onSnapshot(snap => {
+    for (const doc of snap.docs) { const m = doc.data(); byId.set(m.id, m); }
+    live = "Live. ";
+    refresh();
+  }, () => { live = "Live updates paused, reload to reconnect. "; summary(); });
+})();
+// Local copy: the file is rewritten after every post, so reload it.
+if (!window.claude && (location.protocol === "file:" || location.hostname === "localhost")) setInterval(() => { if (!$("who").value && !$("kind").value && scrollY < 200) location.reload(); }, 5000);
 }
 </script></body></html>

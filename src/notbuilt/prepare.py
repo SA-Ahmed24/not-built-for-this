@@ -6,7 +6,7 @@ import openpyxl
 import pandas as pd
 import shapely
 
-from sameroads.config import CRS_LATLON, CRS_METRES, PROCESSED, RAW, ROAD_CLASSES
+from notbuilt.config import CRS_LATLON, CRS_METRES, PROCESSED, RAW, ROAD_CLASSES
 
 # Assumed average daytime driving speed in km/h, *including* waits at lights and stop signs.
 # These are judgement calls, not measurements. The midblock counts report free-flow spot
@@ -48,6 +48,9 @@ def build_roads(centreline):
             "segment_id": keep["CENTRELINE_ID"].astype(int),
             "name": keep["LINEAR_NAME_FULL"].fillna("Unnamed"),
             "road_class": keep["road_class"],
+            # The city's own wording. "Pending" streets are routed as Local, but the city's
+            # traffic guideline does not apply to them yet.
+            "official_class": keep["FEATURE_CODE_DESC"],
             "from_node": keep["FROM_INTERSECTION_ID"].astype(int),
             "to_node": keep["TO_INTERSECTION_ID"].astype(int),
             # 1 = one-way in the direction the line was drawn (from->to), -1 = against it.
@@ -60,7 +63,7 @@ def build_roads(centreline):
     roads["length_m"] = roads.length
     roads["speed_kmh"] = roads["road_class"].map(SPEED_KMH)
     columns = [
-        "segment_id", "name", "road_class", "from_node", "to_node", "oneway",
+        "segment_id", "name", "road_class", "official_class", "from_node", "to_node", "oneway",
         "length_m", "speed_kmh", "jurisdiction", "geometry",
     ]  # fmt: skip
     return roads[columns].reset_index(drop=True)

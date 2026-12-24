@@ -7,7 +7,7 @@ import urllib.request
 
 import certifi
 
-from sameroads.config import RAW
+from notbuilt.config import RAW
 
 CKAN = "https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/package_show?id="
 

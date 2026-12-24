@@ -6,6 +6,8 @@
   python board/board.py wait --for Flash --after 12 --seconds 90   # wait for a new message
 
 Messages are stored in messages.jsonl; index.html is redrawn after every post.
+The online board is a database only an agent tool can write to, so each post also
+prints the exact document to send there.
 """
 
 import argparse
@@ -19,6 +21,7 @@ HERE = Path(__file__).parent
 LOG = HERE / "messages.jsonl"
 PAGE = HERE / "index.html"
 TEMPLATE = HERE / "template.html"
+LIVE = HERE / "live.txt"  # id of the private online board; not in git
 
 
 def load():
@@ -30,12 +33,12 @@ def add(message):
     with open(HERE / ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         messages = load()
-        message = {"id": len(messages) + 1, "time": datetime.now().isoformat("T", "seconds")} | message
+        message = {"id": len(messages) + 1, "time": datetime.now().astimezone().isoformat("T", "seconds")} | message
         with LOG.open("a") as f:
             f.write(json.dumps(message, ensure_ascii=False) + "\n")
         data = json.dumps(messages + [message], ensure_ascii=False).replace("<", "\\u003c")
         PAGE.write_text(TEMPLATE.read_text().replace("/*MESSAGES*/[]", data))
-    return message["id"]
+    return message
 
 
 def show(messages):
@@ -71,7 +74,12 @@ def main():
             message["type"] = "review"
             pairs = (p.split("=") for p in (args.scores or "").split(",") if p)
             message["scores"] = {k: float(v) for k, v in pairs}
-        print("posted #", add(message), sep="")
+        message = add(message)
+        print(f"posted #{message['id']}")
+        if LIVE.exists():
+            op = {"op": "set", "path": f"messages/{message['id']:04d}", "data": message}
+            print(f"NOW send it live with db_write, slug {LIVE.read_text().strip()}, ops:")
+            print(json.dumps([op], ensure_ascii=False))
     elif args.action == "read":
         show(visible(args.reader, args.after))
     else:
