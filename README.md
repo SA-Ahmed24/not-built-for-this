@@ -4,7 +4,7 @@ A map of which Toronto local and collector streets were counted carrying more tr
 
 **Live page: https://sa-ahmed24.github.io/not-built-for-this/**
 
-![The start page: a search box beside a map of Toronto, with streets counted over the guideline in orange](docs/screenshot.png)
+![The start page: a search box beside a map of Toronto, with streets counted over the guideline in red](docs/screenshot.png)
 
 The city's [Road Classification System](https://www.toronto.ca/services-payments/streets-parking-transportation/traffic-management/road-classification-system/about-the-road-classification-system/) says a local street should carry under 2,500 vehicles a day, and a collector street 2,500 to 8,000. "Over the guideline" does not mean illegal or dangerous.
 

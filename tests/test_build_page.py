@@ -6,6 +6,7 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 import pytest
+import shapely
 
 from notbuilt import build_page, config
 
@@ -100,3 +101,15 @@ def test_counted_but_unusable_is_not_called_never_counted(site, ids):
     rows = site["page"]["unusable"]
     assert 219 in set(ids.iloc[rows])  # Donlea Dr: counted on a weekend only
     assert all(site["map"]["v"][row] == 0 for row in rows)
+
+
+def test_outline_has_the_streets_on_land_and_the_harbour_as_water(site):
+    def points(packed):
+        return np.asarray(packed).reshape(-1, 2).cumsum(axis=0) / build_page.COORD_SCALE
+
+    land = shapely.union_all([shapely.Polygon(points(ring)) for ring in site["map"]["land"]])
+    middles = [points(line)[len(line) // 4] for line in site["map"]["g"]]
+    # The rest are bridges over the harbour's edge and roads along the city limits.
+    assert shapely.contains_xy(land, middles).mean() > 0.99
+    assert not shapely.contains_xy(land, -79.378, 43.633)  # middle of the Inner Harbour
+    assert shapely.contains_xy(land, -79.3785, 43.6205)  # Centre Island

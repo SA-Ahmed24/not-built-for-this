@@ -6,10 +6,11 @@
   <!-- Everything comes from this site; the browser blocks any other request. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0b4a86">
   <title>Not Built For This: Toronto streets and the traffic they carry</title>
   <meta name="description" content="Type your Toronto street to see how many vehicles a day were counted on it, next to the city's guideline.">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <canvas id="map" tabindex="0" role="application"
@@ -18,8 +19,10 @@
   <div class="zoom">
     <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
     <button type="button" id="zoom-out" aria-label="Zoom out">&minus;</button>
-    <button type="button" id="zoom-all">All</button>
+    <button type="button" id="zoom-all" title="Show the whole city">All</button>
   </div>
+  <p class="north"><svg viewBox="0 0 20 28" aria-hidden="true"><path d="M10 0 18 26 10 20 2 26Z"/></svg>North</p>
+  <div id="tip" hidden></div>
 
   <main id="panel">
     <header>
@@ -33,22 +36,31 @@
     </header>
 
     <section id="view-street">
-      <h1 id="headline">Loading Toronto&rsquo;s streets&hellip;</h1>
-      <p id="details" class="note"></p>
+      <div id="opening">
+        <div id="one-in" aria-hidden="true"></div>
+        <h1 id="headline">Loading Toronto&rsquo;s streets&hellip;</h1>
+        <p id="details" class="note"></p>
+      </div>
       <div class="finder-slot"><div id="finder">
-      <label for="search">Type your street</label>
-      <input id="search" type="text" maxlength="80" autocomplete="off" spellcheck="false" disabled
-        role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list"
-        placeholder="For example, Queen St W">
-      <ul id="suggestions" role="listbox" hidden></ul>
-      <p id="search-status" role="status"></p>
+        <label for="search">Type your street</label>
+        <input id="search" type="text" maxlength="80" autocomplete="off" spellcheck="false" disabled
+          role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list"
+          placeholder="For example, Queen St W">
+        <ul id="suggestions" role="listbox" hidden></ul>
+        <p id="search-status" role="status"></p>
       </div></div>
-      <p class="legend">
-        <span><i class="key over"></i>Thick orange: counted over the guideline (since <span class="recent-year">2015</span>)</span>
-        <span><i class="key within"></i>Thin blue: counted within it</span>
-        <span><i class="key other"></i>Grey: no verdict</span>
-        <span><i class="key estimated"></i>Dashed: no street count, but the intersection was counted</span>
-      </p>
+      <div class="legend-slot"><p id="legend">
+        <span><i class="key over"></i>Over the guideline</span>
+        <span><i class="key within"></i>Within it</span>
+        <span><i class="key other"></i>No verdict</span>
+        <span><i class="key estimated"></i>Only the intersection was counted (zoom in)</span>
+        <small>Verdicts use counts since <span class="recent-year">2015</span></small>
+      </p></div>
+      <div id="highest">
+        <h2>Highest counts on local streets</h2>
+        <p class="note">Since 2022, one stretch per street. The mark on each bar is the guideline: 2,500 vehicles a day. Left out, though some are higher: one-day counts, short pieces of streets that are mostly main roads, and streets with no official class yet.</p>
+        <ol id="top" class="list"></ol>
+      </div>
       <article id="card" hidden aria-live="polite"></article>
     </section>
 
@@ -64,7 +76,7 @@
       <p id="spot-note" class="honest"></p>
       <p id="spot-detail" class="note"></p>
       <div id="shade-key" hidden>
-        <p class="note">Each main road with enough data, shaded by fifths of the group&rsquo;s index. Brighter and thicker means more concentrated.</p>
+        <p class="note">Each main road with enough data, shaded by fifths of the group&rsquo;s index. Darker and thicker means more concentrated.</p>
         <p class="ramp"><span>Lowest fifth</span><i></i><i></i><i></i><i></i><i></i><span>Highest fifth</span></p>
         <p class="ramp"><i class="unsure"></i><span>Dashed grey: too close to call whether it is above or below average</span></p>
       </div>
@@ -81,6 +93,7 @@
         <p id="test-result" class="note"></p>
         <p id="area-result" class="note"></p>
       </details>
+      <div class="legend-slot"></div>
       <ol id="next" class="list"></ol>
     </section>
 
@@ -110,6 +123,6 @@
     </section>
   </main>
   <noscript><p class="noscript">This page needs JavaScript to draw the map.</p></noscript>
-  <script src="app.js"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

@@ -4,8 +4,21 @@
 
 const COORD_SCALE = 100000; // must match build_page.py
 const LAT_SQUEEZE = Math.cos((43.72 * Math.PI) / 180); // a degree of longitude is shorter here
+// Toronto's street grid leans about 17 degrees. Turning the map makes it sit straight,
+// the way the city's own transit maps draw it. The arrow on the page shows north.
+const TURN = (16.7 * Math.PI) / 180;
+// Place names for the whole-city view: [text, longitude, latitude].
+const PLACES = [["Etobicoke", -79.555, 43.655], ["North York", -79.435, 43.752], ["Scarborough", -79.235, 43.772], ["Downtown", -79.379, 43.658]];
+const LAKE = ["Lake Ontario", -79.30, 43.60];
+const INK = "#10243a";
+const COLOURS = {
+  water: "#0b4a86", shadow: "#073763", land: "#ffffff", name: "#33475c",
+  local: "#dde4eb", collector: "#c6d0db", main: "#a3b1c0", expressway: "#8595a7",
+  within: "#5b9fd0", over: "#e0162b", estimated: "#5d6f82",
+};
 const ABOVE = 115; // an audience index this high or higher is "clearly above average"
 const BELOW = 85; // and this low or lower is "clearly below"
+const TOP_SINCE = 2022; // the same years as the headline
 // Too few streets with higher chances were tested to say more than "more than half".
 const HALF = 50;
 // The city publishes other counts too, so we only speak for the file we use.
@@ -22,6 +35,10 @@ const CLASS_WORDS = {
   Local: "local street", Collector: "collector street", "Major Arterial": "major arterial road",
   "Minor Arterial": "minor arterial road", Expressway: "expressway", Ramp: "ramp",
 };
+
+// "?v=8" from index.html. Raise it there with every release, so that no browser
+// mixes a new page with old data it has kept.
+const VERSION = new URL(document.currentScript.src).search;
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("map");
@@ -50,7 +67,10 @@ let fitted = null; // what the map was last fitted to, until the visitor moves i
 let area = null; // the open map area at the last drawing size
 let shade = null; // five Path2D, lowest to highest, while "Most concentrated" is shown
 let unsure = null; // main roads too close to call, drawn dashed grey
-const SHADES = ["#4a3d70", "#6b55a3", "#9377cc", "#c3adee", "#ffffff"]; // same as style.css
+let land = null; // the city's outline
+let topRows = []; // the highest recent counts on local streets
+let flight = 0; // the running map animation, if any
+const SHADES = ["#c9bfe6", "#a48fd4", "#7d5fbd", "#56349c", "#2b0f63"]; // same as style.css
 
 /* ---------- small helpers ---------- */
 
@@ -84,25 +104,39 @@ function stretch(row) {
 
 /* ---------- reading the data ---------- */
 
+/** Longitude and latitude (in 1e-5 degrees) to the map's own flat x, y. */
+function toMap(lon, lat) {
+  // Measured from a point downtown so the numbers stay small and precise.
+  const x = (lon + 79.38 * COORD_SCALE) * LAT_SQUEEZE;
+  const y = 43.72 * COORD_SCALE - lat;
+  return [x * Math.cos(TURN) - y * Math.sin(TURN), x * Math.sin(TURN) + y * Math.cos(TURN)];
+}
+
+/** Unpack [x0, y0, dx1, dy1, ...] into map points. */
+function unpack(packed) {
+  const line = new Float32Array(packed.length);
+  let lon = 0;
+  let lat = 0;
+  for (let i = 0; i < packed.length; i += 2) {
+    lon += packed[i];
+    lat += packed[i + 1];
+    line.set(toMap(lon, lat), i);
+  }
+  return line;
+}
+
 function prepare() {
+  land = new Path2D();
+  data.land.forEach((ring) => addLine(land, unpack(ring)));
   members = data.streets.map(() => []);
   data.g.forEach((packed, row) => {
-    const line = new Float32Array(packed.length);
-    let lon = 0;
-    let lat = 0;
+    const line = unpack(packed);
     const box = [Infinity, Infinity, -Infinity, -Infinity];
-    for (let i = 0; i < packed.length; i += 2) {
-      lon += packed[i];
-      lat += packed[i + 1];
-      // Measured from a point downtown so the numbers stay small and precise.
-      const x = (lon + 79.38 * COORD_SCALE) * LAT_SQUEEZE;
-      const y = 43.72 * COORD_SCALE - lat;
-      line[i] = x;
-      line[i + 1] = y;
-      box[0] = Math.min(box[0], x);
-      box[1] = Math.min(box[1], y);
-      box[2] = Math.max(box[2], x);
-      box[3] = Math.max(box[3], y);
+    for (let i = 0; i < line.length; i += 2) {
+      box[0] = Math.min(box[0], line[i]);
+      box[1] = Math.min(box[1], line[i + 1]);
+      box[2] = Math.max(box[2], line[i]);
+      box[3] = Math.max(box[3], line[i + 1]);
     }
     lines.push(line);
     boxes.push(box);
@@ -114,11 +148,11 @@ function prepare() {
     }
   });
 
-  layers = { local: new Path2D(), collector: new Path2D(), main: new Path2D(), within: new Path2D(), over: new Path2D(), estimated: new Path2D() };
+  for (const name of ["local", "collector", "main", "expressway", "estimated", "within", "over"]) layers[name] = new Path2D();
   data.g.forEach((_, row) => {
     const status = statusOf(row);
     const roadClass = data.classes[data.c[row]];
-    let layer = roadClass === "Local" ? layers.local : roadClass === "Collector" ? layers.collector : layers.main;
+    let layer = { Local: layers.local, Collector: layers.collector, Expressway: layers.expressway }[roadClass] || layers.main;
     if (status === "over" || status === "within") layer = layers[status];
     addLine(layer, lines[row]);
     if (page.intersection[row]) addLine(layers.estimated, lines[row]);
@@ -131,6 +165,9 @@ function addLine(path, line) {
 }
 
 /* ---------- drawing ---------- */
+
+const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+const DETAIL = 0.05; // zoomed in past this, the map shows street-level detail
 
 function stroke(path, colour, pixels, alpha = 1) {
   context.strokeStyle = colour;
@@ -149,27 +186,46 @@ function drawFull() {
   context.setTransform(ratio * view.k, 0, 0, ratio * view.k, ratio * view.x, ratio * view.y);
   context.lineCap = "round";
   context.lineJoin = "round";
-  const near = Math.min(3, Math.max(0.5, Math.sqrt(view.k / 0.02))); // thicker when zoomed in
-  if (shade) {
-    // Grey streets, so the only colour on the map is the audience pattern.
-    for (const layer of Object.values(layers)) stroke(layer, "#2b333e", 0.6 * near);
+  // A flat shadow lifts the city off the lake.
+  const lift = Math.min(7, 0.4 * Math.sqrt(area.width)) / view.k;
+  context.translate(lift * 0.6, lift);
+  context.fillStyle = COLOURS.shadow;
+  context.fill(land);
+  context.translate(-lift * 0.6, -lift);
+  context.fillStyle = COLOURS.land;
+  context.fill(land);
+  // Streets widen as you zoom in, but more slowly than the map does.
+  const near = Math.min(6, Math.max(0.5, Math.sqrt(view.k / 0.022)));
+  if (currentView === "audience") {
+    // Pale streets, so nothing competes with the audience pattern or its dots.
+    for (const layer of Object.values(layers)) stroke(layer, COLOURS.local, 0.5 * near);
+    if (!shade) { // the ranked list: dots only
+      stroke(layers.main, COLOURS.main, near);
+      keepPicture();
+      return;
+    }
     context.setLineDash([5 / view.k, 4 / view.k]);
-    stroke(unsure, "#8a929c", 0.9 * near);
+    stroke(unsure, "#7d8b9a", 0.9 * near);
     context.setLineDash([]);
-    shade.forEach((path, i) => stroke(path, SHADES[i], (1 + i * 0.5) * near));
+    shade.forEach((path, i) => stroke(path, SHADES[i], (1.2 + i * 0.5) * near));
     keepPicture();
     return;
   }
-  stroke(layers.local, "#323c49", 0.6 * near);
-  stroke(layers.collector, "#465263", 0.9 * near);
-  stroke(layers.main, "#647184", 1.2 * near);
-  // Dashed, so "only the intersection was counted" does not rest on colour.
-  context.setLineDash([4 / view.k, 4 / view.k]);
-  stroke(layers.estimated, "#d5dbe3", 0.8 * near);
-  context.setLineDash([]);
-  stroke(layers.within, "#56b8d6", 0.9 * near);
-  stroke(layers.over, "#ff5a36", 6 * near, 0.28); // the glow
-  stroke(layers.over, "#ff6a48", 1.9 * near);
+  stroke(layers.local, COLOURS.local, 0.6 * near);
+  stroke(layers.collector, COLOURS.collector, 0.9 * near);
+  stroke(layers.main, COLOURS.main, 1.2 * near);
+  stroke(layers.expressway, COLOURS.expressway, 1.9 * near);
+  stroke(layers.within, COLOURS.within, 0.8 * near);
+  if (view.k > DETAIL) {
+    // Dashed, so "only the intersection was counted" does not rest on colour.
+    // Left out of the whole-city view, where the dashes are too small to read.
+    context.setLineDash([5 / view.k, 5 / view.k]);
+    stroke(layers.estimated, COLOURS.estimated, 0.45 * near);
+    context.setLineDash([]);
+  }
+  const bold = Math.min(3 * near, near + 5); // very thick in the whole-city view only
+  stroke(layers.over, "#ffffff", bold * 1.5); // a white edge, so these always stand clear
+  stroke(layers.over, COLOURS.over, bold);
   keepPicture();
 }
 
@@ -195,31 +251,89 @@ function drawMoving() {
 
 /** Street names, the chosen street and the numbered spots, drawn on top. */
 function drawMarks() {
+  $("tip").hidden = true; // the map moved, so it may be over another street now
   const ratio = canvas.width / canvas.clientWidth;
   context.setTransform(ratio * view.k, 0, 0, ratio * view.k, ratio * view.x, ratio * view.y);
   context.lineCap = "round";
   if (selected) {
+    const near = Math.min(6, Math.max(2, Math.sqrt(view.k / 0.022)));
     const whole = new Path2D();
     members[selected.street].forEach((row) => addLine(whole, lines[row]));
-    stroke(whole, "#ffffff", 9, 0.22);
+    stroke(whole, INK, 3.6 * near, 0.22);
     const one = new Path2D();
     addLine(one, lines[selected.row]);
-    stroke(one, "#ffffff", 9);
-    stroke(one, statusOf(selected.row) === "over" ? "#ff5a36" : statusOf(selected.row) === "within" ? "#2f91b0" : "#59636f", 5);
+    stroke(one, INK, 4.2 * near);
+    stroke(one, "#ffffff", 3.2 * near);
+    stroke(one, COLOURS[statusOf(selected.row)] || COLOURS.expressway, 2.2 * near);
   }
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  if (view.k > 0.12) drawNames();
-  spotRows.forEach((row, i) => {
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  if (view.k > DETAIL) drawNames();
+  else drawPlaces();
+  drawSpots();
+}
+
+/** Text with an outline in the ground's colour, so it reads over lines. */
+function label(text, x, y, font, colour, edge) {
+  context.font = `${font} ${FONT}`;
+  context.lineWidth = 4;
+  context.lineJoin = "round";
+  context.strokeStyle = edge;
+  context.fillStyle = colour;
+  context.strokeText(text, x, y);
+  context.fillText(text, x, y);
+}
+
+/** The big area names, for the whole-city view. */
+function drawPlaces() {
+  const size = Math.max(13, Math.min(17, area.width / 60));
+  const at = ([, lon, lat]) => {
+    const [x, y] = toMap(lon * COORD_SCALE, lat * COORD_SCALE);
+    return [x * view.k + view.x, y * view.k + view.y];
+  };
+  const dots = spotRows.map(middle);
+  for (const place of PLACES) {
+    const [x, y] = at(place);
+    // A numbered dot or its street name matters more than an area name under it.
+    if (dots.some(([a, b]) => Math.abs(b - y) < 24 && x - a < 190 && x - a > -60)) continue;
+    label(place[0], x, y, `700 ${size}px`, INK, "rgba(255, 255, 255, .85)");
+  }
+  label(LAKE[0], ...at(LAKE), `italic 400 ${size * 1.2}px`, "#b9d6ee", COLOURS.water);
+}
+
+/** Numbered dots that match the numbers in the list, with names if there is room. */
+function drawSpots() {
+  const named = spotRows.length <= 10 && area.width > 600;
+  const small = spotRows.length > 10 && area.width <= 600; // no room for 30 numbers on a phone
+  const used = [];
+  [...spotRows.entries()].reverse().forEach(([i, row]) => { // number 1 ends up on top
     const [x, y] = middle(row);
+    const plain = small && i >= 10;
     context.beginPath();
-    context.arc(x, y, 12, 0, 2 * Math.PI);
-    context.fillStyle = "#ffffff";
+    context.arc(x, y, plain ? 5 : 12, 0, 2 * Math.PI);
+    context.fillStyle = INK;
     context.fill();
-    context.fillStyle = "#090c10";
-    context.font = "700 12px system-ui, sans-serif";
+    context.lineWidth = 2;
+    context.strokeStyle = "#ffffff";
+    context.stroke();
+    if (plain) return;
+    context.fillStyle = "#ffffff";
+    context.font = `700 13px ${FONT}`;
+    context.fillText(String(i + 1), x, y + 0.5);
+    if (!named) return;
+    // Leave the name off if it would run into another name or dot.
+    context.font = `700 14px ${FONT}`;
+    const end = x + 30 + context.measureText(streetOf(row)[0]).width;
+    if (used.some(([a, b]) => Math.abs(a - x) < 150 && Math.abs(b - y) < 24)) return;
+    if (spotRows.some((other) => {
+      const [a, b] = middle(other);
+      return other !== row && a > x && a < end && Math.abs(b - y) < 24;
+    })) return;
+    used.push([x, y]);
+    context.textAlign = "left";
+    label(streetOf(row)[0], x + 18, y, "700 14px", INK, "#ffffff");
     context.textAlign = "center";
-    context.textBaseline = "middle";
-    context.fillText(String(i + 1), x, y);
   });
 }
 
@@ -234,15 +348,12 @@ function drawNames() {
   const height = canvas.clientHeight;
   const used = new Set();
   const placed = [];
-  context.font = "12px system-ui, sans-serif";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.lineWidth = 4;
-  context.strokeStyle = "#090c10";
-  context.fillStyle = "#cdd5df";
+  const mainOnly = view.k < 0.12; // side streets have no room for a name yet
+  context.font = `600 13px ${FONT}`;
   for (let row = 0; row < lines.length; row += 1) {
     const box = boxes[row];
     if (used.has(data.n[row])) continue;
+    if (mainOnly && !data.classes[data.c[row]].includes("Arterial")) continue;
     if (box[2] * view.k + view.x < 0 || box[0] * view.k + view.x > width) continue;
     if (box[3] * view.k + view.y < 0 || box[1] * view.k + view.y > height) continue;
     const line = lines[row];
@@ -250,16 +361,16 @@ function drawNames() {
     const dx = line[last] - line[0];
     const dy = line[last + 1] - line[1];
     const name = streetOf(row)[0];
-    if (Math.hypot(dx, dy) * view.k < context.measureText(name).width + 10) continue;
+    // A main road's name may run past the end of its stretch: the road carries on.
+    if (Math.hypot(dx, dy) * view.k < (mainOnly ? 0.4 : 1) * context.measureText(name).width + 10) continue;
     const [x, y] = middle(row);
-    if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < 70)) continue;
+    if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < (mainOnly ? 110 : 70))) continue;
     let angle = Math.atan2(dy, dx);
     if (Math.abs(angle) > Math.PI / 2) angle += Math.PI; // never upside down
     context.save();
     context.translate(x, y);
     context.rotate(angle);
-    context.strokeText(name, 0, 0);
-    context.fillText(name, 0, 0);
+    label(name, 0, 0, "600 13px", COLOURS.name, "#ffffff");
     context.restore();
     used.add(data.n[row]);
     placed.push([x, y]);
@@ -281,7 +392,43 @@ function moved() {
 function openArea() {
   const panel = $("panel").getBoundingClientRect();
   if (window.innerWidth <= 760) return { left: 0, top: 0, width: window.innerWidth, height: panel.top };
-  return { left: panel.width, top: 0, width: window.innerWidth - panel.width, height: window.innerHeight };
+  // The strip along the bottom belongs to the legend.
+  return { left: panel.width, top: 0, width: window.innerWidth - panel.width, height: window.innerHeight - 64 };
+}
+
+/** Glide to a new view, so it is clear where on the map you have gone. */
+function flyTo(target) {
+  cancelAnimationFrame(flight);
+  clearTimeout(settle);
+  const from = { ...view };
+  if (!drawnView || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    view = target;
+    drawFull();
+    return;
+  }
+  // Hold the zoom's centre steady: this point is at the same place in both views.
+  const cx = area.left + area.width / 2;
+  const cy = area.top + area.height / 2;
+  const centre = (v) => [(cx - v.x) / v.k, (cy - v.y) / v.k];
+  const [x0, y0] = centre(from);
+  const [x1, y1] = centre(target);
+  const began = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, Math.max(0, (now - began) / 550));
+    const ease = 1 - (1 - t) ** 3;
+    const k = from.k * (target.k / from.k) ** ease;
+    // Move sideways in step with the zoom, so nothing swings off screen.
+    const share = Math.abs(target.k - from.k) < from.k * 0.01 ? ease : (1 / from.k - 1 / k) / (1 / from.k - 1 / target.k);
+    view = { k, x: cx - (x0 + (x1 - x0) * share) * k, y: cy - (y0 + (y1 - y0) * share) * k };
+    if (t < 1) {
+      drawMoving();
+      flight = requestAnimationFrame(step);
+    } else {
+      view = target;
+      drawFull();
+    }
+  };
+  flight = requestAnimationFrame(step);
 }
 
 function fit(rows, minSize = 500, fill = 0.88) {
@@ -293,17 +440,18 @@ function fit(rows, minSize = 500, fill = 0.88) {
     [a, b, c, d] = [Math.min(a, box[0]), Math.min(b, box[1]), Math.max(c, box[2]), Math.max(d, box[3])];
   }
   area = openArea();
-  view.k = Math.min(area.width / Math.max(c - a, minSize), area.height / Math.max(d - b, minSize)) * fill;
-  view.x = area.left + area.width / 2 - ((a + c) / 2) * view.k;
-  view.y = area.top + area.height / 2 - ((b + d) / 2) * view.k;
-  drawFull();
+  const k = Math.min(area.width / Math.max(c - a, minSize), area.height / Math.max(d - b, minSize)) * fill;
+  flyTo({
+    k,
+    x: area.left + area.width / 2 - ((a + c) / 2) * k,
+    y: area.top + area.height / 2 - ((b + d) / 2) * k,
+  });
 }
 
-// The city is wide and most map areas are not, so the far east and west edges
-// are allowed to run off a little to make the streets larger.
-const fitCity = () => fit(lines.keys(), 1, 1.1);
+const fitCity = () => fit(lines.keys(), 1, 0.96);
 
 function zoom(factor, x, y) {
+  cancelAnimationFrame(flight);
   fitted = null;
   const area = openArea();
   const cx = x ?? area.left + area.width / 2;
@@ -316,14 +464,17 @@ function zoom(factor, x, y) {
 }
 
 function pan(dx, dy) {
+  cancelAnimationFrame(flight);
   fitted = null;
   view.x += dx;
   view.y += dy;
   moved();
 }
 
-/** The segment under a tap, or null. */
+/** The segment under a tap, or null. A numbered dot counts as its street. */
 function segmentAt(x, y) {
+  const spot = spotRows.find((row) => Math.hypot(middle(row)[0] - x, middle(row)[1] - y) < 14);
+  if (spot !== undefined) return spot;
   const wx = (x - view.x) / view.k;
   const wy = (y - view.y) / view.k;
   let best = null;
@@ -343,7 +494,29 @@ function segmentAt(x, y) {
   return best;
 }
 
+/** With a mouse: the name and count of the street under the pointer. */
+function showTip(x, y) {
+  const tip = $("tip");
+  const row = data && segmentAt(x, y);
+  tip.hidden = row === null || !data;
+  canvas.style.cursor = tip.hidden ? "" : "pointer";
+  if (tip.hidden) return;
+  const status = statusOf(row);
+  const count = data.v[row] ? `${number(data.v[row])} vehicles a day, counted ${data.y[row]}` : "No usable street count";
+  tip.replaceChildren(el("strong", {}, streetOf(row)[0]), el("span", {}, count),
+    status === "over" || status === "within" ? el("span", { class: status }, `${status === "over" ? "Over" : "Within"} the guideline`) : "");
+  tip.style.left = `${Math.min(x + 16, window.innerWidth - tip.offsetWidth - 8)}px`;
+  tip.style.top = `${Math.min(y + 16, window.innerHeight - tip.offsetHeight - 8)}px`;
+}
+
 function listenToMap() {
+  let hover = 0;
+  canvas.addEventListener("pointermove", (event) => {
+    cancelAnimationFrame(hover);
+    if (event.pointerType !== "mouse" || event.buttons) $("tip").hidden = true;
+    else hover = requestAnimationFrame(() => showTip(event.clientX, event.clientY));
+  });
+  canvas.addEventListener("pointerleave", () => { cancelAnimationFrame(hover); $("tip").hidden = true; });
   const pointers = new Map();
   let travelled = 0;
   canvas.addEventListener("pointerdown", (event) => {
@@ -369,7 +542,7 @@ function listenToMap() {
     pointers.delete(event.pointerId);
     if (travelled > 6 || pointers.size || !data) return;
     const row = segmentAt(event.clientX, event.clientY);
-    if (row !== null) choose(data.n[row], row, false);
+    if (row !== null) choose(data.n[row], row, spotRows.includes(row)); // a dot also zooms in
   });
   canvas.addEventListener("pointercancel", (event) => pointers.delete(event.pointerId));
   canvas.addEventListener("wheel", (event) => {
@@ -395,6 +568,7 @@ function resize() {
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.round(canvas.clientWidth * ratio);
   canvas.height = Math.round(canvas.clientHeight * ratio);
+  cancelAnimationFrame(flight);
   drawnView = null; // the kept picture is the wrong size now
   area = openArea();
   if (fitted) {
@@ -552,11 +726,14 @@ function verdict(row) {
   if (worthChecking(row)) return [`${NO_COUNT}: worth checking`, whyUncounted(row), "check_first"];
   if (status === "not_counted") return [NO_COUNT, whyUncounted(row), status];
   return [data.v[row] ? "No guideline comparison" : NO_COUNT,
-    "This page only compares local and collector streets with the guideline.", status];
+    ["Local", "Collector"].includes(data.classes[data.c[row]])
+      ? "The city has not given this street an official class yet, so there is no guideline to compare with."
+      : "This page only compares local and collector streets with the guideline.", status];
 }
 
-function bar(volume, limit) {
-  const top = Math.max(volume, limit) * 1.25;
+/** A count against its guideline. In a list, every bar shares the same `longest`. */
+function bar(volume, limit, longest) {
+  const top = longest || Math.max(volume, limit) * 1.25;
   const fill = el("div", { class: volume > limit ? "fill over" : "fill" });
   fill.style.width = `${(100 * volume) / top}%`;
   const mark = el("div", { class: "mark" }, el("span", {}, `guideline ${number(limit)}`));
@@ -571,8 +748,16 @@ function guideline(row) {
     : "Guideline for a collector street: 2,500 to 8,000 vehicles a day.";
 }
 
+/** Draw a share (0 to 100) as a bar along the bottom of a list item. */
+function withBar(item, share) {
+  const line = el("i", { "aria-hidden": "true" });
+  line.style.width = `${share}%`;
+  item.append(line);
+  return item;
+}
+
 function whoDrives(row) {
-  const section = el("section", {}, el("h3", {}, "Who drives here"));
+  const section = el("section", { id: "who" }, el("h3", {}, "Who drives here"));
   if (!who) {
     section.append(el("p", { class: "note" }, "Loading the neighbourhood estimate…"));
     return section;
@@ -586,7 +771,7 @@ function whoDrives(row) {
   if (hoods.length) {
     section.append(el("p", { class: "note" }, "Where simulated drivers live (Toronto homes only; cars from outside the city are left out):"),
       el("ul", { class: "mix" }, ...hoods.map(([hood, share]) =>
-        el("li", {}, el("span", {}, who.hoods[hood]), el("span", {}, `${share}%`)))));
+        withBar(el("li", {}, el("span", {}, who.hoods[hood]), el("span", {}, `${share}%`)), share))));
   }
   const notable = who.groups.map((group, i) => [group, indexes[i], holds[i]])
     .filter(([, value]) => value >= ABOVE || value <= BELOW)
@@ -699,10 +884,12 @@ function renderCard() {
     copyButton(row),
   );
   card.hidden = false;
+  $("opening").hidden = $("highest").hidden = true;
 }
 
 function choose(street, row, move) {
   selected = { street, row };
+  spotRows = [];
   showView("street");
   $("search").value = data.streets[street][0];
   $("search-status").textContent = "";
@@ -774,6 +961,29 @@ function showShading(group) {
   fitCity();
 }
 
+/** The highest recent count on each local street over the guideline, highest first. */
+function findTop() {
+  const best = new Map();
+  data.v.forEach((volume, row) => {
+    // Counts the review flagged as odd are left out, like everything older than 2022.
+    if (statusOf(row) !== "over" || data.classes[data.c[row]] !== "Local" || data.y[row] < TOP_SINCE || page.odd[row]) return;
+    if (!best.has(data.n[row]) || volume > data.v[best.get(data.n[row])]) best.set(data.n[row], row);
+  });
+  return [...best.values()].sort((a, b) => data.v[b] - data.v[a]).slice(0, 5);
+}
+
+/** The opening view: a picture of "1 in 13" and the five highest counts. */
+function fillOpening() {
+  topRows = findTop();
+  const [, parts] = page.headline.match(/^1 in (\d+)/) || [];
+  if (parts) $("one-in").replaceChildren(...Array.from({ length: Number(parts) }, () => el("i")));
+  $("top").replaceChildren(...topRows.map((row) => {
+    const item = listItem(row, `${number(data.v[row])} vehicles a day, counted ${data.y[row]}`);
+    item.querySelector("button").append(bar(data.v[row], data.l[row], data.v[topRows[0]]));
+    return item;
+  }));
+}
+
 function fillLists() {
   $("groups").replaceChildren(...Object.keys(page.spots).map((group) => {
     const button = el("button", { type: "button", "data-group": group, "aria-pressed": "false" }, GROUP_NAMES[group]);
@@ -805,6 +1015,7 @@ function showView(name) {
   for (const section of document.querySelectorAll("main > section")) section.hidden = section.id !== `view-${name}`;
   for (const button of document.querySelectorAll("nav button")) button.setAttribute("aria-pressed", String(button.dataset.view === name));
   document.querySelector(`#view-${name} .finder-slot`).append($("finder"));
+  if (name === "street" || name === "next") document.querySelector(`#view-${name} .legend-slot`).append($("legend"));
   $("panel").scrollTop = 0;
   spotRows = [];
   shade = null;
@@ -813,21 +1024,32 @@ function showView(name) {
     showGroup(spotGroup);
   } else if (name === "next") {
     selected = null;
+    spotRows = page.next;
     fitCity();
-  } else {
+  } else if (selected) {
     drawFull();
+  } else {
+    showOpening();
   }
 }
 
 /* ---------- start ---------- */
 
-/** Back to the opening page, for the back button. */
-function clearStreet() {
+/** The opening page: the whole city, with the five highest counts marked. */
+function showOpening() {
   selected = null;
   $("card").hidden = true;
+  $("opening").hidden = $("highest").hidden = false;
   $("search").value = "";
-  showView("street");
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  spotRows = topRows;
   fitCity();
+}
+
+/** Back to the opening page, for the back button. */
+function clearStreet() {
+  showView("street");
+  showOpening();
 }
 
 function openFromLink() {
@@ -849,14 +1071,17 @@ function openFromLink() {
 }
 
 async function load(name) {
-  const response = await fetch(`data/${name}.json`);
+  const response = await fetch(`data/${name}.json${VERSION}`);
   if (!response.ok) throw new Error(`${name}: ${response.status}`);
   return response.json();
 }
 
 async function start() {
   for (const button of document.querySelectorAll("nav button")) {
-    button.addEventListener("click", () => showView(button.dataset.view));
+    button.addEventListener("click", () => {
+      if (currentView === "audience") selected = null; // a spot from that list, not a looked-up street
+      showView(button.dataset.view);
+    });
   }
   listenToMap();
   resize();
@@ -877,9 +1102,10 @@ async function start() {
   $("trips").textContent = page.trips;
   for (const span of document.querySelectorAll(".recent-year")) span.textContent = page.recent_year;
   fillLists();
+  fillOpening();
   listenToSearch();
   $("search").disabled = false;
-  if (!openFromLink()) fitCity();
+  if (!openFromLink()) showOpening();
   // Back and forward between links; typing a new link also fires this.
   window.addEventListener("popstate", () => {
     if (!openFromLink()) clearStreet();
@@ -888,10 +1114,11 @@ async function start() {
   window.addEventListener("resize", resize);
   try {
     who = await load("who");
-    if (selected && !$("card").hidden) renderCard();
   } catch {
     who = { rows: {}, hoods: [], groups: [] };
   }
+  // Fill in only this part of an open card, so nobody loses their place in it.
+  if (selected && $("who")) $("who").replaceWith(whoDrives(selected.row));
 }
 
 start();

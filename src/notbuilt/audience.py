@@ -151,8 +151,8 @@ def pattern(tables, arterial_ids, group):
         "rank_agreement": round(min(agreement), 2),
         "top_fifth_that_stays": round(min(stay), 2),
         "line": (
-            f"When the simulation is rerun differently, at least {min(stay):.0%} of the brightest "
-            "fifth stays in the brightest fifth."
+            f"When the simulation is rerun differently, at least {min(stay):.0%} of the top "
+            "fifth stays in the top fifth."
         ),
     }
 

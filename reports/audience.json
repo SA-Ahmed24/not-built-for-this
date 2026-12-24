@@ -323,9 +323,9 @@
     "main_road_segments": 6311,
     "rank_agreement": 0.97,
     "top_fifth_that_stays": 0.9,
-    "line": "When the simulation is rerun differently, at least 90% of the brightest fifth stays in the brightest fifth."
+    "line": "When the simulation is rerun differently, at least 90% of the top fifth stays in the top fifth."
    },
-   "pattern_line": "When the simulation is rerun differently, at least 90% of the brightest fifth stays in the brightest fifth.",
+   "pattern_line": "When the simulation is rerun differently, at least 90% of the top fifth stays in the top fifth.",
    "calls": {
     "main_road_segments": 6311,
     "same_call_with_real_rides": 0.963,
@@ -648,9 +648,9 @@
     "main_road_segments": 6311,
     "rank_agreement": 0.96,
     "top_fifth_that_stays": 0.86,
-    "line": "When the simulation is rerun differently, at least 86% of the brightest fifth stays in the brightest fifth."
+    "line": "When the simulation is rerun differently, at least 86% of the top fifth stays in the top fifth."
    },
-   "pattern_line": "When the simulation is rerun differently, at least 86% of the brightest fifth stays in the brightest fifth.",
+   "pattern_line": "When the simulation is rerun differently, at least 86% of the top fifth stays in the top fifth.",
    "calls": {
     "main_road_segments": 6311,
     "same_call_with_real_rides": 0.979,
@@ -973,9 +973,9 @@
     "main_road_segments": 6311,
     "rank_agreement": 0.96,
     "top_fifth_that_stays": 0.82,
-    "line": "When the simulation is rerun differently, at least 82% of the brightest fifth stays in the brightest fifth."
+    "line": "When the simulation is rerun differently, at least 82% of the top fifth stays in the top fifth."
    },
-   "pattern_line": "When the simulation is rerun differently, at least 82% of the brightest fifth stays in the brightest fifth.",
+   "pattern_line": "When the simulation is rerun differently, at least 82% of the top fifth stays in the top fifth.",
    "calls": {
     "main_road_segments": 6311,
     "same_call_with_real_rides": 0.966,
@@ -1298,9 +1298,9 @@
     "main_road_segments": 6311,
     "rank_agreement": 0.96,
     "top_fifth_that_stays": 0.9,
-    "line": "When the simulation is rerun differently, at least 90% of the brightest fifth stays in the brightest fifth."
+    "line": "When the simulation is rerun differently, at least 90% of the top fifth stays in the top fifth."
    },
-   "pattern_line": "When the simulation is rerun differently, at least 90% of the brightest fifth stays in the brightest fifth.",
+   "pattern_line": "When the simulation is rerun differently, at least 90% of the top fifth stays in the top fifth.",
    "calls": {
     "main_road_segments": 6311,
     "same_call_with_real_rides": 0.959,
@@ -1623,9 +1623,9 @@
     "main_road_segments": 6311,
     "rank_agreement": 0.98,
     "top_fifth_that_stays": 0.89,
-    "line": "When the simulation is rerun differently, at least 89% of the brightest fifth stays in the brightest fifth."
+    "line": "When the simulation is rerun differently, at least 89% of the top fifth stays in the top fifth."
    },
-   "pattern_line": "When the simulation is rerun differently, at least 89% of the brightest fifth stays in the brightest fifth.",
+   "pattern_line": "When the simulation is rerun differently, at least 89% of the top fifth stays in the top fifth.",
    "calls": {
     "main_road_segments": 6311,
     "same_call_with_real_rides": 0.951,
@@ -1948,9 +1948,9 @@
     "main_road_segments": 6311,
     "rank_agreement": 0.96,
     "top_fifth_that_stays": 0.92,
-    "line": "When the simulation is rerun differently, at least 92% of the brightest fifth stays in the brightest fifth."
+    "line": "When the simulation is rerun differently, at least 92% of the top fifth stays in the top fifth."
    },
-   "pattern_line": "When the simulation is rerun differently, at least 92% of the brightest fifth stays in the brightest fifth.",
+   "pattern_line": "When the simulation is rerun differently, at least 92% of the top fifth stays in the top fifth.",
    "calls": {
     "main_road_segments": 6311,
     "same_call_with_real_rides": 0.936,
@@ -2273,9 +2273,9 @@
     "main_road_segments": 6311,
     "rank_agreement": 0.94,
     "top_fifth_that_stays": 0.88,
-    "line": "When the simulation is rerun differently, at least 88% of the brightest fifth stays in the brightest fifth."
+    "line": "When the simulation is rerun differently, at least 88% of the top fifth stays in the top fifth."
    },
-   "pattern_line": "When the simulation is rerun differently, at least 88% of the brightest fifth stays in the brightest fifth.",
+   "pattern_line": "When the simulation is rerun differently, at least 88% of the top fifth stays in the top fifth.",
    "calls": {
     "main_road_segments": 6311,
     "same_call_with_real_rides": 0.937,

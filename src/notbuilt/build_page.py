@@ -12,6 +12,7 @@ from datetime import date
 import geopandas as gpd
 import numpy as np
 import pandas as pd
+import shapely
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
@@ -20,6 +21,11 @@ from notbuilt import config, model
 
 # Line simplifying tolerance in metres: smaller than a road is wide, so invisible.
 SIMPLIFY_METRES = 3
+# The city's outline is only a backdrop, so it can be rougher.
+OUTLINE_METRES = 15
+SHORE_CUT_METRES = 20
+# Metres of street and path per hectare that make a piece land, not water.
+LAND_PATHS = 3
 # Degrees are stored as whole numbers of 1e-5 degrees (about a metre).
 COORD_SCALE = 100_000
 # Pieces of a same-named street further apart than this are treated as separate
@@ -79,6 +85,33 @@ def encode_line(line):
     steps = np.diff(points, axis=0)
     steps = steps[(steps != 0).any(axis=1)]
     return np.vstack([points[:1], steps]).ravel().tolist()
+
+
+def city_outline():
+    """The city's land, mainland and islands, so the page can tell it from the lake.
+
+    Neighbourhood areas cover the harbour too, so they are cut along the City's own
+    shoreline. A piece with almost no streets or paths on it is water.
+    """
+    lines = pd.read_csv(config.RAW / "centreline.csv", usecols=["FEATURE_CODE_DESC", "geometry"])
+    lines.columns = ["kind", "geometry"]
+    lines = lines[lines.kind.isin(["Major Shoreline", "Local", "Trail", "Walkway"])]
+    lines = gpd.GeoDataFrame(
+        lines.kind, geometry=shapely.from_geojson(lines.geometry), crs=config.CRS_LATLON
+    ).to_crs(config.CRS_METRES)
+    hoods = gpd.read_parquet(config.PROCESSED / "hoods.parquet").to_crs(config.CRS_METRES)
+    # Cutting a wide strip closes a 37 m gap in the shoreline; the land is grown back after.
+    shore = lines[lines.kind == "Major Shoreline"].union_all().buffer(SHORE_CUT_METRES)
+    # Growing the areas by a metre closes hairline gaps between neighbours.
+    pieces = hoods.geometry.buffer(1).union_all().difference(shore)
+    pieces = gpd.GeoDataFrame(geometry=[pieces], crs=lines.crs).explode(ignore_index=True)
+    paths = lines[lines.kind != "Major Shoreline"]
+    found = gpd.sjoin(pieces, paths.assign(metres=paths.length), predicate="contains")
+    per_hectare = found.groupby(level=0).metres.sum() / (pieces.area / 10_000)
+    dry = pieces[per_hectare.reindex(pieces.index).fillna(0) > LAND_PATHS]
+    land = dry.buffer(SHORE_CUT_METRES).union_all().simplify(OUTLINE_METRES)
+    parts = gpd.GeoSeries([land], crs=lines.crs).to_crs(config.CRS_LATLON).explode()
+    return [encode_line(part.exterior) for part in parts]
 
 
 def load_table():
@@ -150,6 +183,7 @@ def map_data(table, streets):
         "y": table.year.tolist(),
         "p": [-1 if pd.isna(p) else round(p * 100) for p in table.chance],
         "g": [encode_line(line) for line in lines],
+        "land": city_outline(),
     }
 
 
