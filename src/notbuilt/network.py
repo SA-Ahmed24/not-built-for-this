@@ -1,7 +1,4 @@
-"""Turn the road file into a driving network: nodes, one-way edges, gateways, start points.
-
-simulate.py and the later analysis steps all route on this same network.
-"""
+"""Turn the road file into a driving network: one-way edges, gateways and start points."""
 
 import geopandas as gpd
 import numpy as np
@@ -12,40 +9,29 @@ from scipy.sparse.csgraph import connected_components
 
 from notbuilt import config
 
-# A highway entrance carries several times the cars of a main street.
-GATEWAY_WEIGHT = {"Expressway": 5.0, "Major Arterial": 1.0}
+GATEWAY_WEIGHT = {"Expressway": 5.0, "Major Arterial": 1.0}  # a highway brings more cars
 EDGE_METRES = 250  # how close to the city boundary counts as "at the edge"
 GATEWAY_MERGE_METRES = 400  # road ends closer than this are one gateway
-# (lat, lon) of the south-west and south-east corners of the city. Boundary points
-# below the straight line between them face Lake Ontario.
+# (lat, lon) of the city's two lake corners. Boundary points below this line face water.
 LAKESHORE_LINE = [(43.590, -79.540), (43.790, -79.130)]
-
-# Cars can only leave a highway at a shallow angle. Anything meeting a through
-# expressway more sharply than this is a bridge or underpass, not a junction.
-DIVERGE_DEGREES = 45
-
+DIVERGE_DEGREES = 45  # cars only leave a highway at a shallow angle
 POINTS_PER_HOOD = 5  # random starting intersections per neighbourhood
 TINY_MINUTES = 0.001  # every edge needs a positive time so routes have a clear order
 
 
 def directed_edges(roads):
-    """Turn road segments into one-direction edges, respecting one-way streets.
-
-    Returns the node ids and a dict of arrays: start u, end v, minutes, segment row.
-    """
-    nodes = np.unique(np.concatenate([roads.from_node.to_numpy(), roads.to_node.to_numpy()]))
-    a = np.searchsorted(nodes, roads.from_node.to_numpy())
-    b = np.searchsorted(nodes, roads.to_node.to_numpy())
+    """One edge per direction you may drive: start u, end v, minutes and road row."""
+    nodes = np.unique(np.r_[roads.from_node, roads.to_node])
+    a, b = np.searchsorted(nodes, roads.from_node), np.searchsorted(nodes, roads.to_node)
     minutes = (roads.length_m / (roads.speed_kmh / 3.6) / 60).to_numpy()
     minutes = np.maximum(minutes, TINY_MINUTES)
     row = np.arange(len(roads))
-    ahead = roads.oneway.to_numpy() >= 0
-    back = roads.oneway.to_numpy() <= 0
+    ahead, back = roads.oneway.to_numpy() >= 0, roads.oneway.to_numpy() <= 0
     edges = {
-        "u": np.concatenate([a[ahead], b[back]]),
-        "v": np.concatenate([b[ahead], a[back]]),
-        "minutes": np.concatenate([minutes[ahead], minutes[back]]),
-        "seg": np.concatenate([row[ahead], row[back]]),
+        "u": np.r_[a[ahead], b[back]],
+        "v": np.r_[b[ahead], a[back]],
+        "minutes": np.r_[minutes[ahead], minutes[back]],
+        "seg": np.r_[row[ahead], row[back]],
     }
     return nodes, edges
 
@@ -90,10 +76,8 @@ def angle_between(a, b):
 def split_overpasses(roads):
     """Disconnect highways from the roads that only cross above or below them.
 
-    The city file puts a shared node wherever two lines cross, even on a bridge.
-    Without this step, simulated cars hop onto the Gardiner from Yonge Street.
-    Where an expressway carries straight on through a node, it (and any ramp
-    leaving at a shallow angle) is moved to its own copy of that node.
+    The city file puts a shared node wherever two lines cross, even on a bridge, so
+    without this, simulated cars hop onto the Gardiner from Yonge Street.
     """
     geometry = roads.geometry.values
     n = len(roads)
@@ -133,11 +117,9 @@ def split_overpasses(roads):
 def node_positions(roads, nodes):
     """Coordinates of each node, taken from the ends of the road lines."""
     xy = np.zeros((len(nodes), 2))
-    coords, index = shapely.get_coordinates(roads.geometry.values, return_index=True)
-    first = np.r_[True, index[1:] != index[:-1]]
-    last = np.r_[index[1:] != index[:-1], True]
-    xy[np.searchsorted(nodes, roads.from_node)] = coords[first]
-    xy[np.searchsorted(nodes, roads.to_node)] = coords[last]
+    for column, end in (("from_node", 0), ("to_node", -1)):
+        points = shapely.get_point(roads.geometry.values, end)
+        xy[np.searchsorted(nodes, roads[column])] = shapely.get_coordinates(points)
     return xy
 
 
@@ -182,52 +164,30 @@ def find_gateways(roads, nodes, xy, boundary):
 
 
 def build_network(roads, gateways, nodes, edges):
-    """Add a way in and a way out for every gateway, then keep the connected part.
+    """Give every gateway a way in and a way out, then keep the connected part.
 
-    The road file stops at the city edge, so a one-way highway leaving town is a
-    dead end. Each gateway gets an "enter" node (only leads into the city) and a
-    "leave" node (only reached from the city), so nobody can U-turn through it.
+    Separate "enter" and "leave" nodes stop cars U-turning through a gateway.
     """
-    n = len(nodes)
-    ends = [(node, i) for i, gate in enumerate(gateways) for node in gate["nodes"]]
-    node = np.array([e[0] for e in ends], dtype=int)
-    gate = np.array([e[1] for e in ends], dtype=int)
-    k = len(gateways)
-    enter, leave, hub = n + gate, n + k + gate, n + 2 * k
-
+    n, k = len(nodes), len(gateways)
+    pairs = [(node, i) for i, gate in enumerate(gateways) for node in gate["nodes"]]
+    node, gate = np.array(pairs, dtype=int).T
     # To find the connected part, pretend every gateway link leads to one outside hub.
-    check_u = np.r_[edges["u"], node, np.full(len(node), hub)]
-    check_v = np.r_[edges["v"], np.full(len(node), hub), node]
-    keep = largest_component(hub + 1, check_u, check_v)
-
-    link_u = np.r_[enter, node]
-    link_v = np.r_[node, leave]
-    u = np.r_[edges["u"], link_u]
-    v = np.r_[edges["v"], link_v]
-    minutes = np.r_[edges["minutes"], np.full(len(link_u), TINY_MINUTES)]
-    seg = np.r_[edges["seg"], np.full(len(link_u), -1)]
+    hub = np.full(len(node), n + 2 * k)
+    keep = largest_component(n + 2 * k + 1, np.r_[edges["u"], node, hub],
+                             np.r_[edges["v"], hub, node])  # fmt: skip
+    u = np.r_[edges["u"], n + gate, node]
+    v = np.r_[edges["v"], node, n + k + gate]
+    minutes = np.r_[edges["minutes"], np.full(2 * len(node), TINY_MINUTES)]
+    seg = np.r_[edges["seg"], np.full(2 * len(node), -1)]  # -1 marks "not a road"
     usable = np.r_[keep[:n], np.ones(2 * k, dtype=bool)]
     ok = usable[u] & usable[v]
-    return {
-        "n": n + 2 * k,
-        "u": u[ok],
-        "v": v[ok],
-        "minutes": minutes[ok],
-        "seg": seg[ok],
-        "n_seg": len(roads),
-    }
+    links = {"u": u[ok], "v": v[ok], "minutes": minutes[ok], "seg": seg[ok]}
+    return {"n": n + 2 * k, "n_seg": len(roads), **links}
 
 
-def street_nodes(roads, nodes, routable):
-    """Intersections where a trip can start: on an ordinary street, in the connected part."""
-    street = roads[~roads.road_class.isin(["Expressway", "Ramp"])]
-    index = np.unique(np.searchsorted(nodes, np.r_[street.from_node, street.to_node]))
-    return index[routable[index]]
-
-
-def build_places(hoods, xy, candidates, gateways, n_nodes):
+def build_places(hoods, xy, candidates, gateways, n_nodes, seed=config.SEED):
     """Starting and ending points: a few per neighbourhood, plus one per gateway."""
-    rng = np.random.default_rng(config.SEED)
+    rng = np.random.default_rng(seed)
     points = gpd.GeoDataFrame(geometry=shapely.points(xy[candidates]), crs=hoods.crs)
     joined = gpd.sjoin(points, hoods[["geometry"]], predicate="within")
     rows = []
@@ -260,31 +220,11 @@ def load_city():
     boundary = hoods.geometry.buffer(20).union_all().buffer(-20)  # close slivers between hoods
     gateways = find_gateways(roads, nodes, xy, boundary)
     net = build_network(roads, gateways, nodes, edges)
-    # Trips start only where you can drive out and back without leaving the city file.
+    # Trips start on ordinary streets you can drive out from and back to.
     routable = largest_component(len(nodes), edges["u"], edges["v"])
-    candidates = street_nodes(roads, nodes, routable)
+    street = roads[~roads.road_class.isin(["Expressway", "Ramp"])]
+    index = np.unique(np.searchsorted(nodes, np.r_[street.from_node, street.to_node]))
+    candidates = index[routable[index]]
     places = build_places(hoods, xy, candidates, gateways, len(nodes))
-    return {
-        "roads": roads,
-        "hoods": hoods,
-        "nodes": nodes,
-        "xy": xy,
-        "net": net,
-        "gateways": gateways,
-        "routable": routable,
-        "candidates": candidates,
-        "places": places,
-    }
-
-
-def path_edges(pred, keys, chosen, n, start, end):
-    """Edge numbers along the tree path from start to end, in driving order."""
-    path = []
-    node = end
-    while node != start:
-        before = pred[node]
-        if before < 0:
-            return []
-        path.append(chosen[np.searchsorted(keys, before * n + node)])
-        node = before
-    return path[::-1]
+    return {"roads": roads, "hoods": hoods, "nodes": nodes, "xy": xy, "net": net,
+            "gateways": gateways, "candidates": candidates, "places": places}  # fmt: skip

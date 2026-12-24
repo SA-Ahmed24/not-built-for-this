@@ -9,3 +9,4 @@ data/processed/
 .lock
 ideas/
 board/live.txt
+board/.seen/

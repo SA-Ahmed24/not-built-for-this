@@ -1,9 +1,9 @@
 {
  "notes": [
   "Simulated car commutes (there and back), not measured traffic and not Google data.",
-  "Live congestion is ignored. Real navigation apps reroute around jams, which spreads traffic more than flow_nav does.",
-  "Nobody knows how people would drive with no app: flow_varied is a comparison scenario, not a measurement.",
-  "Driving speeds are an assumed table by road type. Trips with both ends outside the city, turn delays and signal delays are not simulated."
+  "Live congestion is ignored; real navigation apps reroute around jams.",
+  "Nobody knows how people would drive with no app: flow_varied is a comparison scenario.",
+  "Speeds are assumed by road type; turns, signals and through trips are left out."
  ],
  "assumptions": {
   "decay_per_minute": 0.08,
@@ -48,15 +48,6 @@
    "km_used": 2694.5,
    "km_total": 5920.5,
    "vehicle_km": 18240139
-  },
-  "0.25": {
-   "gini": 0.8827,
-   "vkm_share_top_1pct_road_length": 0.2076,
-   "vkm_share_top_5pct_road_length": 0.6369,
-   "vkm_share_top_10pct_road_length": 0.8096,
-   "km_used": 3130.4,
-   "km_total": 5920.5,
-   "vehicle_km": 18266164
   },
   "0.5": {
    "gini": 0.8641,

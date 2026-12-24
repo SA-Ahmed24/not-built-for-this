@@ -137,3 +137,24 @@ def test_an_expressway_that_ends_at_a_street_stays_connected():
     )
     out = network.split_overpasses(roads)
     assert out.from_node.tolist() == [1, 2, 0] and out.to_node.tolist() == [0, 0, 3]
+
+
+def test_top_hoods_are_the_three_biggest_shares_of_a_road():
+    hoods = pd.DataFrame({"hood_id": [1, 2, 3, 4], "name": ["a", "b", "c", "d"]})
+    flows = pd.DataFrame({"segment_id": 7, "hood_id": [1, 2, 3, 4], "flow": [10, 40, 30, 20]})
+    found, empty = audience.top_hoods([7, 8], flows, hoods)
+    assert [(h["name"], h["share"]) for h in found] == [("b", 0.4), ("c", 0.3), ("d", 0.2)]
+    assert empty == []
+
+
+def test_best_spots_skip_nearby_pieces_of_the_same_street():
+    pool = pd.DataFrame(
+        {
+            "segment_id": [1, 2, 3, 4],
+            "name": ["King", "King", "King", "Queen"],
+            "x": [0, 500, 9000, 100],
+            "y": 0,
+            "score": [9, 8, 7, 6],
+        }
+    )
+    assert audience.best_spots(pool, "score").segment_id.tolist() == [1, 3, 4]

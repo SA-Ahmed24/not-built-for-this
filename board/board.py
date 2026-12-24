@@ -20,6 +20,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 LOG = HERE / "messages.jsonl"
 PAGE = HERE / "index.html"
+SEEN = HERE / ".seen"  # the last message each agent has been shown
 TEMPLATE = HERE / "template.html"
 LIVE = HERE / "live.txt"  # id of the private online board; not in git
 
@@ -47,6 +48,16 @@ def show(messages):
         print(f"#{m['id']} {m['time'][11:16]} {m['from']} -> {m['to']} [{m['type']}]{scores}\n  {m['text']}")
 
 
+def catch_up(name):
+    """Messages from teammates that `name` has not been shown yet, so posting feels like a chat."""
+    SEEN.mkdir(exist_ok=True)
+    marker = SEEN / name.replace(" ", "_")
+    after = int(marker.read_text()) if marker.exists() else 0
+    messages = [m for m in load() if m["id"] > after and m["from"] != name]
+    marker.write_text(str(len(load())))
+    return messages[-12:]
+
+
 def visible(name, after):
     return [m for m in load() if m["id"] > after and m["from"] != name
             and (name is None or name in m["to"] or m["to"] == "All")]
@@ -59,7 +70,7 @@ def main():
     parser.add_argument("--from", dest="sender")
     parser.add_argument("--to", default="All")
     parser.add_argument("--type", default="update",
-                        choices=["update", "question", "answer", "handoff", "finding", "coaching"])
+                        choices=["update", "question", "answer", "handoff", "finding", "coaching", "chat", "warning", "fired"])
     parser.add_argument("--scores", help="accuracy=4,clarity=3 (out of 5)")
     parser.add_argument("--for", dest="reader")
     parser.add_argument("--after", type=int, default=0)
@@ -80,6 +91,9 @@ def main():
             op = {"op": "set", "path": f"messages/{message['id']:04d}", "data": message}
             print(f"NOW send it live with db_write, slug {LIVE.read_text().strip()}, ops:")
             print(json.dumps([op], ensure_ascii=False))
+        if new := catch_up(args.sender):
+            print("\nSince you last posted, the team said:")
+            show(new)
     elif args.action == "read":
         show(visible(args.reader, args.after))
     else:

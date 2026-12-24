@@ -1,87 +1,52 @@
-"""Simulate car commutes on Toronto's roads: everyone on the fastest route, or spread out.
+"""Simulate car commutes: everyone on the fastest route, or spread over similar routes.
 
-The idea: make a list of trips (who drives from where to where), send each trip
-along a route, and count how many cars end up on every road.
-
+Make a list of trips, send each along a route and count the cars on every road.
 Nothing here is measured traffic or Google data. Every trip is simulated.
 """
 
 import json
-import re
 from concurrent.futures import ProcessPoolExecutor
 
-import geopandas as gpd
 import numpy as np
 import pandas as pd
-import shapely
+from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.stats import spearmanr
 
 from notbuilt import config
-from notbuilt.network import GATEWAY_WEIGHT, POINTS_PER_HOOD, load_city, make_graph, path_edges
+from notbuilt.network import GATEWAY_WEIGHT, POINTS_PER_HOOD, build_places, load_city, make_graph
 
-# How fast interest in a destination fades with driving time: exp(-0.08 * minutes).
-# A job 10 free-flow minutes further away is chosen a bit under half as often.
-# Chosen by reasoning (city commutes are mostly tens of minutes), not fitted to counts.
+# Interest in a destination fades as exp(-0.08 * minutes), so 10 minutes further is
+# chosen under half as often. Chosen by reasoning, not fitted to counts.
 DECAY_PER_MINUTE = 0.08
-
-# Cars also cross the city edge. These are round assumptions, not data: about one in
-# five Toronto drivers works outside the city, and commuters coming in outnumber them.
+# Round assumptions, not data, for cars crossing the city edge.
 OUTBOUND_SHARE = 0.20  # share of resident drivers who work outside the city
 INBOUND_PER_RESIDENT = 0.35  # cars coming in from outside, per resident driver
 
 VARIED_ROUNDS = 20
 SPREAD = 0.25  # sigma of the lognormal nudge: a typical misjudgement of about 25%
-SPREADS_TO_TEST = [0.1, 0.25, 0.5]
+SPREADS_TO_TEST = [0.1, 0.5]  # sensitivity: does the answer hinge on SPREAD?
 SENSITIVITY_ROUNDS = 5  # fewer rounds, to keep the run short
 MIN_HOOD_FLOW = 5  # daily cars; smaller neighbourhood rows are dropped to keep files small
-
-PEARSON_LATLON = (43.6777, -79.6248)
-AIRPORT_RADIUS_METRES = 2800
-# Highway name -> pattern that matches its segments and ramps in the road file.
-HIGHWAYS = {
-    "401": r"\b401\b",
-    "409": r"\b409\b",
-    "427": r"\b427\b",
-    "Gardiner / QEW": r"Gardiner|(?i:\bqew\b)",
-}
 BATCH = 100  # trees computed at once; limits memory
 WORKERS = 7
 
-
 # Printed into the report so nobody reads the numbers without the limits.
 NOTES = [
-    (
-        "Simulated car commutes (there and back), not measured traffic and not Google data."
-    ),
-    (
-        "Live congestion is ignored. Real navigation apps reroute around jams, which spreads "
-        "traffic more than flow_nav does."
-    ),
-    (
-        "Nobody knows how people would drive with no app: flow_varied is a comparison scenario, "
-        "not a measurement."
-    ),
-    (
-        "Driving speeds are an assumed table by road type. Trips with both ends outside the "
-        "city, turn delays and signal delays are not simulated."
-    ),
+    "Simulated car commutes (there and back), not measured traffic and not Google data.",
+    "Live congestion is ignored; real navigation apps reroute around jams.",
+    "Nobody knows how people would drive with no app: flow_varied is a comparison scenario.",
+    "Speeds are assumed by road type; turns, signals and through trips are left out.",
 ]
 
-# ---------------------------------------------------------------- loading trips
-
-
 def load_trees(dist, pred, demand):
-    """Count the cars passing through each node of several shortest-path trees.
+    """Count the cars through each node: one tree per row, demand = trips ending at a node.
 
-    One row per starting point. demand[row, node] is how many trips end at node.
-    Walking from the farthest node to the nearest, each node hands its cars to the
-    node before it, so one pass handles every trip at once.
+    Going from the farthest node to the nearest, each hands its cars to the one before.
     """
     total = demand.astype(float)
     rows = np.arange(len(dist))
-    farthest_first = np.argsort(-dist, axis=1)
-    for node in farthest_first.T:
+    for node in np.argsort(-dist, axis=1).T:
         parent = pred[rows, node]
         ok = parent >= 0
         total[rows[ok], parent[ok]] += total[rows[ok], node[ok]]
@@ -106,21 +71,16 @@ def load_one_way(net, u, v, starts, ends, trips, minutes, columns, out):
 
 
 def drive(net, places, trips, minutes):
-    """Morning trips out from home and the same trips back in the evening.
+    """Morning trips out and the same trips back, as cars per (road, home neighbourhood).
 
-    Returns cars per (road segment, home neighbourhood). The last column holds
-    cars whose home is outside the city.
+    The last column holds cars whose home is outside the city (hood -1 for gateways).
     """
     out = np.zeros((net["n_seg"], places["n_hoods"] + 1))
-    home = places["hood"]  # -1 for gateways, which lands in the last column
-    depart, arrive = places["depart"], places["arrive"]
+    home, depart, arrive = places["hood"], places["depart"], places["arrive"]
     load_one_way(net, net["u"], net["v"], depart, arrive, trips, minutes, home, out)
     # Evening: a tree on the reversed roads gives every route INTO home.
     load_one_way(net, net["v"], net["u"], arrive, depart, trips, minutes, home, out)
     return out
-
-
-# ---------------------------------------------------------------- who goes where
 
 
 def travel_minutes(net, places):
@@ -163,25 +123,20 @@ def one_varied_round(job):
     rng = np.random.default_rng([config.SEED, round_number])
     noise = rng.lognormal(0.0, spread, net["n_seg"])
     factor = np.where(net["seg"] >= 0, noise[net["seg"]], 1.0)
-    return drive(net, places, trips, net["minutes"] * factor).sum(axis=1)
+    # Mostly zeros, so send it back from the worker process in compact form.
+    return csr_matrix(drive(net, places, trips, net["minutes"] * factor))
 
 
-def varied_flow(net, places, trips, spread, pool, rounds):
+def varied_by_hood(net, places, trips, spread, pool, rounds):
     """Average the same trips over several rounds of randomly nudged road times."""
     jobs = [(net, places, trips, spread, i) for i in range(rounds)]
-    return sum(pool.map(one_varied_round, jobs)) / rounds
+    return (sum(pool.map(one_varied_round, jobs)) / rounds).toarray()
 
 
-# ---------------------------------------------------------------- building places
-
-
-def city_trips(city):
-    """The simulation's trip table and the fastest minutes behind it."""
-    minutes = travel_minutes(city["net"], city["places"])
-    return gravity_trips(minutes, city["places"]), minutes
-
-
-# ---------------------------------------------------------------- reporting
+def city_trips(net, places):
+    """The trip table and the fastest minutes behind it."""
+    minutes = travel_minutes(net, places)
+    return gravity_trips(minutes, places), minutes
 
 
 def concentration(flow, length_m):
@@ -219,65 +174,14 @@ def count_check(flows, roads, counts):
     return result
 
 
-# ---------------------------------------------------------------- airport case study
-
-
-def airport_study(city):
-    """One driver from every neighbourhood to Pearson: how many share the same highway?"""
-    roads, net, nodes, xy = city["roads"], city["net"], city["nodes"], city["xy"]
-    gateways, candidates = city["gateways"], city["candidates"]
-    point = gpd.GeoSeries(shapely.points([PEARSON_LATLON[::-1]]), crs=config.CRS_LATLON)
-    pearson = np.array(point.to_crs(config.CRS_METRES).iloc[0].coords[0])
-    # Pearson is just outside the road file. A trip is finished when it reaches any
-    # highway crossing of the city edge near the airport (the 409 and 427 ends).
-    near = [
-        i
-        for i, gate in enumerate(gateways)
-        if gate["weight"] == GATEWAY_WEIGHT["Expressway"]
-        and np.linalg.norm(gate["xy"] - pearson) < AIRPORT_RADIUS_METRES
-    ]
-    ends = len(nodes) + len(gateways) + np.array(near)  # those gateways' "leave" nodes
-    matrix, keys, chosen = make_graph(net["n"], net["u"], net["v"], net["minutes"])
-
-    uses = np.zeros(len(roads))
-    used_highways = []
-    for hood in city["hoods"].itertuples():
-        centre = np.array(hood.geometry.representative_point().coords[0])
-        start = candidates[np.linalg.norm(xy[candidates] - centre, axis=1).argmin()]
-        dist, pred = dijkstra(matrix, indices=start, return_predecessors=True)
-        end = ends[dist[ends].argmin()]
-        path = path_edges(pred, keys, chosen, net["n"], start, end)
-        route = np.array([net["seg"][e] for e in path if net["seg"][e] >= 0], dtype=int)
-        if len(route) == 0:
-            continue
-        uses[route] += 1
-        names = " ".join(roads.name.iloc[route])
-        used_highways.append({h for h, word in HIGHWAYS.items() if re.search(word, names)})
-
-    total = len(used_highways)
-    share = uses / total
-    return {
-        "note": (
-            "Simulated fastest free-flow route from one point in each neighbourhood to the city "
-            "edge nearest Pearson. Live traffic is ignored. Trips ending at one place must "
-            "share their last few kilometres."
-        ),
-        "neighbourhoods": total,
-        "highways": {
-            h: {
-                "neighbourhoods": sum(h in used for used in used_highways),
-                "share": round(sum(h in used for used in used_highways) / total, 3),
-            }
-            for h in HIGHWAYS
-        },
-        "segments": [
-            {"segment_id": int(roads.segment_id.iloc[i]), "share": round(float(share[i]), 3)}
-            for i in np.flatnonzero(share >= 0.05)
-        ],
-    }
-
-
-# ---------------------------------------------------------------- run everything
+def save_hood_flows(name, segment_ids, hood_ids, columns):
+    """Long table of cars per road and home neighbourhood (cars from outside left out)."""
+    keep = np.logical_or.reduce([c[:, :-1] >= MIN_HOOD_FLOW for c in columns.values()])
+    row, hood = np.nonzero(keep)
+    table = {"segment_id": segment_ids[row], "hood_id": hood_ids[hood]}
+    for column, by_hood in columns.items():
+        table[column] = by_hood[row, hood].astype("float32")
+    pd.DataFrame(table).to_parquet(config.PROCESSED / name, index=False)
 
 
 def main():
@@ -285,40 +189,40 @@ def main():
     roads, net, places = city["roads"], city["net"], city["places"]
     counts = pd.read_parquet(config.PROCESSED / "counts.parquet")
     config.REPORTS.mkdir(exist_ok=True)
-    print(f"{city['routable'].sum()} routable nodes, {len(city['gateways'])} gateways", flush=True)
 
-    trips, minutes = city_trips(city)
+    trips, minutes = city_trips(net, places)
     mean_minutes = float((trips * np.where(np.isfinite(minutes), minutes, 0)).sum() / trips.sum())
-
     by_hood = drive(net, places, trips, net["minutes"])
     flow_nav = by_hood.sum(axis=1)
     print("fastest-route flows done", flush=True)
+
     with ProcessPoolExecutor(max_workers=WORKERS) as pool:
-        flow_varied = varied_flow(net, places, trips, SPREAD, pool, VARIED_ROUNDS)
-        varied = {
-            s: varied_flow(net, places, trips, s, pool, SENSITIVITY_ROUNDS) for s in SPREADS_TO_TEST
+        varied = varied_by_hood(net, places, trips, SPREAD, pool, VARIED_ROUNDS)
+        tested = {
+            s: varied_by_hood(net, places, trips, s, pool, SENSITIVITY_ROUNDS).sum(axis=1)
+            for s in SPREADS_TO_TEST
         }
     print("varied flows done", flush=True)
 
-    ids = roads.segment_id.to_numpy()
-    flows = {"flow_nav": flow_nav, "flow_varied": flow_varied}
+    # For audience.py's stability check: the same city with different random start points.
+    other = build_places(
+        city["hoods"], city["xy"], city["candidates"], city["gateways"], len(city["nodes"]),
+        seed=config.SEED + 1,
+    )  # fmt: skip
+    new_starts = drive(net, other, city_trips(net, other)[0], net["minutes"])
+
+    ids, hood_ids = roads.segment_id.to_numpy(), city["hoods"].hood_id.to_numpy()
+    flows = {"flow_nav": flow_nav, "flow_varied": varied.sum(axis=1)}
     pd.DataFrame({"segment_id": ids, **flows}).to_parquet(
         config.PROCESSED / "flows.parquet", index=False
     )
-    seg_row, hood = np.nonzero(by_hood[:, :-1] >= MIN_HOOD_FLOW)
-    pd.DataFrame(
-        {
-            "segment_id": ids[seg_row],
-            "hood_id": city["hoods"].hood_id.to_numpy()[hood],
-            "flow": by_hood[seg_row, hood].astype("float32"),
-        }
-    ).to_parquet(config.PROCESSED / "hood_flows.parquet", index=False)
+    save_hood_flows("hood_flows.parquet", ids, hood_ids, {"flow": by_hood})
+    checks = {"varied_routes": varied, "new_starts": new_starts}
+    save_hood_flows("hood_flows_check.parquet", ids, hood_ids, checks)
 
     length_m = roads.length_m.to_numpy()
     report = {
-        "notes": [
-            *NOTES,
-        ],
+        "notes": NOTES,
         "assumptions": {
             "decay_per_minute": DECAY_PER_MINUTE,
             "outbound_share": OUTBOUND_SHARE,
@@ -332,17 +236,12 @@ def main():
         "one_way_car_trips_per_day": round(float(trips.sum())),
         "mean_free_flow_trip_minutes": round(mean_minutes, 1),
         "gateways": len(city["gateways"]),
-        "flow_nav": concentration(flow_nav, length_m),
-        "flow_varied": concentration(flow_varied, length_m),
-        "spread_sensitivity": {str(s): concentration(f, length_m) for s, f in varied.items()},
+        **{name: concentration(flow, length_m) for name, flow in flows.items()},
+        "spread_sensitivity": {str(s): concentration(f, length_m) for s, f in tested.items()},
         "spearman_with_counts": count_check(flows, roads, counts),
     }
     (config.REPORTS / "simulation.json").write_text(json.dumps(report, indent=1))
     print(json.dumps(report, indent=1))
-
-    airport = airport_study(city)
-    (config.REPORTS / "airport.json").write_text(json.dumps(airport))
-    print({k: v for k, v in airport.items() if k != "segments"})
 
 
 if __name__ == "__main__":

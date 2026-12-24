@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Everything comes from this site; the browser blocks any other request. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Not Built For This: Toronto streets and the traffic they carry</title>
+  <meta name="description" content="Type your Toronto street to see how many vehicles a day were counted on it, next to the city's guideline.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="map" tabindex="0" role="application"
+    aria-label="Map of Toronto streets. Arrow keys move, plus and minus zoom. Use the search box to choose a street."></canvas>
+
+  <div class="zoom">
+    <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+    <button type="button" id="zoom-out" aria-label="Zoom out">&minus;</button>
+    <button type="button" id="zoom-all">All</button>
+  </div>
+
+  <main id="panel">
+    <header>
+      <p class="brand">Not Built For This</p>
+      <nav aria-label="Views">
+        <button type="button" data-view="street" aria-pressed="true">Your street</button>
+        <button type="button" data-view="audience" aria-pressed="false">Reach an audience</button>
+        <button type="button" data-view="next" aria-pressed="false">Count next</button>
+        <button type="button" data-view="about" aria-pressed="false">How it works</button>
+      </nav>
+    </header>
+
+    <section id="view-street">
+      <h1 id="headline">Loading Toronto&rsquo;s streets&hellip;</h1>
+      <label for="search">Type your street</label>
+      <input id="search" type="text" autocomplete="off" spellcheck="false" disabled
+        role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list"
+        placeholder="For example, Queen St W">
+      <ul id="suggestions" role="listbox" hidden></ul>
+      <p id="search-status" role="status"></p>
+      <p class="legend">
+        <span><i class="key over"></i>Thick orange: counted over the guideline</span>
+        <span><i class="key within"></i>Thin blue: counted within it</span>
+        <span><i class="key other"></i>Grey: no verdict</span>
+      </p>
+      <article id="card" hidden aria-live="polite"></article>
+    </section>
+
+    <section id="view-audience" hidden>
+      <h2>Reach an audience</h2>
+      <p>The 15 main-road spots where counted traffic and the estimated share of a group are highest together. Residential streets are never suggested.</p>
+      <div id="groups" role="group" aria-label="Audience"></div>
+      <p id="spot-note" class="honest"></p>
+      <ol id="spots" class="list"></ol>
+    </section>
+
+    <section id="view-next" hidden>
+      <h2>Where to count next</h2>
+      <p>Uncounted streets the model thinks are most likely over the guideline. They are worth checking. Nobody has measured them.</p>
+      <p id="test-result" class="honest"></p>
+      <ol id="next" class="list"></ol>
+    </section>
+
+    <section id="view-about" hidden>
+      <h2>How it works</h2>
+      <p>The City of Toronto counted vehicles on some streets and publishes those counts. Its <a href="https://www.toronto.ca/services-payments/streets-parking-transportation/traffic-management/road-classification-system/about-the-road-classification-system/" rel="noreferrer">Road Classification System</a> says a local street should carry under 2,500 vehicles a day, and a collector street 2,500 to 8,000. This page puts the two side by side.</p>
+      <p>A count is an average weekday from a few days of measuring. Where a street has no count, a model estimates the chance it is over the guideline, to help decide where to count.</p>
+      <h2>What it can&rsquo;t tell you</h2>
+      <ul>
+        <li>Over the guideline does not mean illegal or dangerous.</li>
+        <li>The city chose which streets to count, so shares apply to counted streets only.</li>
+        <li>Counts before <span class="recent-year">2015</span> are too old to judge today&rsquo;s traffic.</li>
+        <li>An uncounted street is only ever worth checking.</li>
+        <li>It can&rsquo;t say what causes the traffic, including navigation apps.</li>
+        <li>&ldquo;Who drives here&rdquo; is a neighbourhood estimate from simulated commutes and 2021 census shares. It never describes real individuals. Volumes come from real counts; only the mix is simulated.</li>
+        <li>Nothing here is Google data or tracks anyone. What you type stays on your device.</li>
+      </ul>
+      <p>Source data: City of Toronto Open Data and the 2021 census. Contains information licensed under the Open Government Licence &ndash; Toronto.</p>
+    </section>
+  </main>
+  <noscript><p class="noscript">This page needs JavaScript to draw the map.</p></noscript>
+  <script src="app.js"></script>
+</body>
+</html>

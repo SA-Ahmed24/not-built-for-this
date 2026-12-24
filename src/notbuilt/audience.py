@@ -1,4 +1,4 @@
-"""Estimate which groups live where each road's drivers come from.
+"""Estimate which groups live where each road's drivers come from, and rank ad locations.
 
 For every road we mix the home neighbourhoods' group shares, weighted by how many
 simulated trips each neighbourhood puts on that road, and compare with the city.
@@ -10,10 +10,13 @@ estimate and never as tracking of people. Cars from outside the city have no hom
 neighbourhood and are left out of the mix.
 """
 
-import numpy as np
+import json
+
+import geopandas as gpd
 import pandas as pd
 
 from notbuilt import config
+from notbuilt.simulate import MIN_HOOD_FLOW
 
 # Each group's share is its count divided by this column (see prepare.py).
 DENOMINATORS = {
@@ -31,6 +34,12 @@ DENOMINATORS = {
 # neighbourhoods the "audience" is just one neighbourhood's census profile.
 MIN_TRIPS = 500
 MIN_EFFECTIVE_HOODS = 3
+
+SPOTS = 15  # length of each list
+SAME_ROAD_METRES = 3000  # one spot per street name within this distance
+COUNTED_SINCE = 2015  # older counts are too old to sell anything on
+ARTERIALS = ["Major Arterial", "Minor Arterial"]  # no ads on residential streets
+NEARLY_SAME = 3  # this few spots (or fewer) unlike the busiest list: audience adds little
 
 
 def audience_index(segment_ids, hood_flows, hoods):
@@ -54,18 +63,177 @@ def audience_index(segment_ids, hood_flows, hoods):
     return result.reset_index()
 
 
+def top_hoods(segment_ids, hood_flows, hoods):
+    """Up to 3 home neighbourhoods per road, with their share of simulated Toronto-home cars."""
+    table = hood_flows.merge(hoods[["hood_id", "name"]], on="hood_id")
+    table["share"] = table.flow / table.groupby("segment_id").flow.transform("sum")
+    table = table.sort_values(["segment_id", "flow"], ascending=[True, False])
+    found = {}
+    for row in table.groupby("segment_id").head(3).itertuples():
+        entry = {"name": row.name, "share": round(float(row.share), 3)}
+        found.setdefault(row.segment_id, []).append(entry)
+    return [found.get(segment, []) for segment in segment_ids]
+
+
+def best_spots(pool, score):
+    """The highest scoring roads, skipping more pieces of a street already on the list.
+
+    pool needs name, x and y (metres) besides the score column.
+    """
+    chosen = []
+    for row in pool.sort_values([score, "segment_id"], ascending=[False, True]).itertuples():
+        repeat = any(
+            row.name == c.name and (row.x - c.x) ** 2 + (row.y - c.y) ** 2 < SAME_ROAD_METRES**2
+            for c in chosen
+        )
+        if not repeat:
+            chosen.append(row)
+        if len(chosen) == SPOTS:
+            break
+    return pool.loc[[c.Index for c in chosen]]
+
+
+def counted_arterials():
+    """Every arterial with a real count since 2015: the only places we would suggest."""
+    roads = gpd.read_parquet(config.PROCESSED / "roads.parquet")
+    roads = roads[roads.road_class.isin(ARTERIALS)]
+    middle = roads.geometry.interpolate(0.5, normalized=True)
+    roads = roads.assign(x=middle.x, y=middle.y)[["segment_id", "name", "x", "y"]]
+    counts = pd.read_parquet(config.PROCESSED / "counts.parquet")
+    counts = counts[counts.year >= COUNTED_SINCE]
+    raw = pd.read_csv(config.RAW / "midblock_counts.csv", usecols=["centreline_id", "location_name"])
+    raw = raw.drop_duplicates("centreline_id").rename(columns={"centreline_id": "segment_id"})
+    table = roads.merge(counts[["segment_id", "daily_volume", "year"]], on="segment_id")
+    return table.merge(raw, on="segment_id", how="left")
+
+
+def score_group(pool, table, group, city_share):
+    """Counted volume times the group's estimated share, on reliable roads only."""
+    mix = table.loc[table.reliable, ["segment_id", f"{group}_index"]]
+    mix = mix.rename(columns={f"{group}_index": "index"})
+    scored = pool.merge(mix, on="segment_id")
+    scored["estimated_share"] = scored["index"] / 100 * city_share
+    scored["score"] = scored.daily_volume * scored.estimated_share
+    return scored
+
+
+def records(spots):
+    """Spot rows as plain values for JSON."""
+    table = spots.rename(columns={"location_name": "cross_streets"}).drop(columns=["x", "y"])
+    table = table.round({"daily_volume": 0, "index": 1, "estimated_share": 4, "score": 0})
+    return json.loads(table.to_json(orient="records"))
+
+
+def rank(pool, tables, shares):
+    """For each group: its best spots, the plain busiest list, and how stable both are.
+
+    tables maps a scenario name to an audience table; "base" is the one we publish.
+    """
+    groups, stability = {}, {}
+    for group, city_share in shares.items():
+        scored = {k: score_group(pool, t, group, city_share) for k, t in tables.items()}
+        best = {k: best_spots(s, "score") for k, s in scored.items()}
+        busiest = best_spots(scored["base"], "daily_volume")
+        ids = set(best["base"].segment_id)
+        only_audience = ids - set(busiest.segment_id)
+        differ = len(only_audience)
+        verdict = (
+            f"Nearly the same as just picking the busiest roads ({differ} of {SPOTS} differ): "
+            "the audience estimate adds little for this group."
+            if differ <= NEARLY_SAME
+            else f"{differ} of {SPOTS} spots differ from simply picking the busiest roads."
+        )
+        groups[group] = {
+            "city_share": round(float(city_share), 4),
+            "differ_from_busiest": differ,
+            "plain_line": verdict,
+            "spots": records(best["base"]),
+            "busiest": records(busiest),
+        }
+        kept = []  # audience-only spots still listed in each rerun
+        stability[group] = {}
+        for name in [k for k in tables if k != "base"]:
+            both = scored["base"].merge(scored[name], on="segment_id", suffixes=("", "_alt"))
+            moved = (both["index_alt"] - both["index"]).abs()
+            alt = set(best[name].segment_id)
+            kept.append(len(only_audience & alt))
+            stability[group][name] = {
+                "median_index_change": round(float(moved.median()), 2),
+                "p90_index_change": round(float(moved.quantile(0.9)), 2),
+                "median_index_distance_from_100": round(float((both["index"] - 100).abs().median()), 2),
+                "spots_surviving": len(ids & alt),
+                "audience_only_spots_surviving": len(only_audience & alt),
+            }
+        if differ:
+            span = f"{min(kept)} to {max(kept)}" if min(kept) < max(kept) else str(kept[0])
+            groups[group]["plain_line"] += (
+                f" When the simulation is rerun differently, {span} of those {differ} stay listed."
+            )
+    return groups, stability
+
+
+def stability_note(stability):
+    """The stability table in one sentence, so no reader has to dig for it."""
+    runs = [run for group in stability.values() for run in group.values()]
+    moved = [run["median_index_change"] for run in runs]
+    far = [run["median_index_distance_from_100"] for run in runs]
+    kept = [run["spots_surviving"] for run in runs]
+    return (
+        f"Rerun check over all groups: a typical index moves {min(moved)} to {max(moved)} points "
+        f"(it typically sits {min(far)} to {max(far)} points from 100), and {min(kept)} to "
+        f"{max(kept)} of the {SPOTS} spots stay on the list."
+    )
+
+
+NOTES = [
+    ("Not measured: vehicle counts are real City counts, but who drives is an estimate from "
+     "simulated trips and 2021 census shares of home neighbourhoods. It describes no real person."),
+    ("The share is of neighbourhood residents (students, seniors) or labour force (job groups), "
+     "used as a stand-in for drivers. Cars from outside the city are not in the mix."),
+    "score = counted daily volume x estimated share. Use it to order spots, not as a head count.",
+    "Some City counts cover one direction only, and many are a few days long or years old.",
+    ("stability compares the published run with simulated drivers taking varied routes, and with "
+     "different random start points. It shows sensitivity to those choices, not accuracy."),
+]
+
+
 def main():
-    roads = pd.read_parquet(config.PROCESSED / "roads.parquet", columns=["segment_id"])
     hoods = pd.read_parquet(
         config.PROCESSED / "hoods.parquet",
-        columns=["hood_id", *set(DENOMINATORS.values()), *[f"g_{g}" for g in DENOMINATORS]],
+        columns=["hood_id", "name", *set(DENOMINATORS.values()), *[f"g_{g}" for g in DENOMINATORS]],
     )
+    roads = pd.read_parquet(config.PROCESSED / "roads.parquet", columns=["segment_id"])
+    ids = roads.segment_id.to_numpy()
     hood_flows = pd.read_parquet(config.PROCESSED / "hood_flows.parquet")
-    result = audience_index(roads.segment_id.to_numpy(), hood_flows, hoods)
+    result = audience_index(ids, hood_flows, hoods)
+    result["top_hoods"] = top_hoods(ids, hood_flows, hoods)
     result.to_parquet(config.PROCESSED / "audience.parquet", index=False)
-    index = result[result.reliable].filter(like="_index")
+
+    tables = {"base": result}
+    check = pd.read_parquet(config.PROCESSED / "hood_flows_check.parquet")
+    for name in ["varied_routes", "new_starts"]:
+        flows = check.rename(columns={name: "flow"})[["segment_id", "hood_id", "flow"]]
+        flows = flows[flows.flow >= MIN_HOOD_FLOW]
+        tables[name] = audience_index(ids, flows, hoods)
+
+    shares = {g: hoods[f"g_{g}"].sum() / hoods[d].sum() for g, d in DENOMINATORS.items()}
+    pool = counted_arterials()
+    groups, stability = rank(pool, tables, shares)
+    report = {
+        "rule": (
+            f"Arterial roads counted since {COUNTED_SINCE} with a trustworthy mix, ranked by "
+            f"counted daily volume times the group's estimated share; one spot per street name "
+            f"within {SAME_ROAD_METRES / 1000:g} km."
+        ),
+        "notes": [*NOTES, stability_note(stability)],
+        "groups": groups,
+        "stability": stability,
+    }
+    (config.REPORTS / "audience.json").write_text(json.dumps(report, indent=1))
+
     print(f"{int(result.reliable.sum())} of {len(result)} segments reliable")
-    print(np.round(index.quantile([0.05, 0.5, 0.95]), 0).T.to_string())
+    for group, found in groups.items():
+        print(group, found["differ_from_busiest"], stability[group])
 
 
 if __name__ == "__main__":
