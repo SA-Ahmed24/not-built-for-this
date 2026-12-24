@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Same Roads mission board</title>
+<meta name="claude:search" content="A message board for a team of AI agents building a Toronto road traffic project. Shows each agent, its job and model, its review scores, and every message, question, finding and review in order. Filter by agent or message type. Also called an agent chat log or team activity feed.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17181c);--ink:light-dark(#17181c,#f3f1ec);--soft:light-dark(#5b5d66,#aeb0ba);--line:light-dark(#d9d9de,#363842);--top:#c8202f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--top);color:#fff;padding:24px 0}
+.wrap{max-width:1080px;margin:auto;padding:0 16px}
+h1{font:800 44px/1 "Barlow Condensed",sans-serif;margin:0 0 4px}
+header p{margin:0}
+h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:32px 0 12px}
+#team{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px 24px}
+.agent{display:flex;gap:12px}
+.face{flex:none;width:44px;height:44px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:700}
+.agent b{display:block}.agent small,.meta{color:var(--soft);font-size:14px}
+.agent small{display:block}
+.filters{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px}
+select{font:inherit;min-height:44px;padding:0 12px;background:var(--bg);color:var(--ink);border:1px solid var(--soft);border-radius:6px}
+article{display:flex;gap:12px;padding:16px 0;border-top:1px solid var(--line)}
+article p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;max-width:75ch}
+.scores{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;font-weight:700}
+footer{padding:32px 0;color:var(--soft)}
+</style></head><body>
+<header><div class="wrap"><h1>Same Roads mission board</h1><p id="status"></p></div></header>
+<main class="wrap">
+<h2>The team</h2><div id="team"></div>
+<h2>Messages</h2>
+<div class="filters">
+<select id="who" aria-label="Filter by agent"><option value="">Everyone</option></select>
+<select id="kind" aria-label="Filter by type"><option value="">All types</option></select>
+<select id="order" aria-label="Order"><option value="new">Newest first</option><option value="old">Oldest first</option></select>
+</div>
+<div id="feed"></div>
+<footer>Scores are out of 5: 3 means it met the brief, 5 is rare.</footer>
+</main>
+<script>
+{
+const messages = /*MESSAGES*/[];
+const team = [
+  ["Fury", "Lead: plans, coaches, reviews", "Opus", "#30323b"],
+  ["Oracle", "Data: finds and cleans the facts", "Sonnet", "#0b7a75"],
+  ["Flash", "Routes: simulates thousands of trips", "Sonnet", "#c8202f"],
+  ["Mister Terrific", "Model: trains and tests the AI", "Opus", "#7a4b12"],
+  ["Spider-Man", "Web: builds the interactive map", "Sonnet", "#2456b8"],
+  ["Batman", "Detective: hunts for mistakes", "Opus", "#4b4f63"],
+  ["Lois Lane", "Reporter: writes the story", "Sonnet", "#8a3b8f"],
+];
+const $ = id => document.getElementById(id);
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+const face = name => { const t = team.find(t => t[0] === name); const e = make("div", "face", name.split(" ").map(w => w[0]).join("")); e.style.background = t ? t[3] : "#666"; return e; };
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+
+for (const [name, job, model] of team) {
+  const all = messages.filter(m => m.type === "review" && m.to === name).flatMap(m => Object.values(m.scores || {}));
+  const row = make("div", "agent"), body = make("div");
+  body.append(make("b", "", name), make("small", "", job), make("small", "", `${model} · ${all.length ? "average review " + mean(all).toFixed(1) + " / 5" : "not reviewed yet"}`));
+  row.append(face(name), body); $("team").append(row);
+  $("who").append(new Option(name, name));
+}
+for (const kind of [...new Set(messages.map(m => m.type))]) $("kind").append(new Option(kind[0].toUpperCase() + kind.slice(1), kind));
+const last = messages.at(-1);
+$("status").textContent = last ? `${messages.length} messages. Last one from ${last.from} at ${last.time.replace("T", " ").slice(0, 16)}.` : "No messages yet.";
+
+function draw() {
+  const who = $("who").value, kind = $("kind").value;
+  const list = messages.filter(m => (!who || m.from === who || m.to.includes(who)) && (!kind || m.type === kind));
+  if ($("order").value === "new") list.reverse();
+  $("feed").replaceChildren(...list.map(m => {
+    const row = make("article"), body = make("div");
+    body.append(make("b", "", `${m.from} to ${m.to}`), make("span", "meta", `  ${m.type} · ${m.time.slice(11, 16)} · #${m.id}`), make("p", "", m.text));
+    if (m.scores && Object.keys(m.scores).length) { const s = make("div", "scores"); for (const [k, v] of Object.entries(m.scores)) s.append(make("span", "", `${k} ${v}/5`)); body.append(s); }
+    row.append(face(m.from), body); return row;
+  }));
+}
+for (const id of ["who", "kind", "order"]) $(id).addEventListener("change", draw);
+draw();
+// The local copy refreshes itself so new messages appear while agents work.
+if (location.protocol === "file:" || location.hostname === "localhost") setInterval(() => { if (!$("who").value && !$("kind").value && scrollY < 200) location.reload(); }, 15000);
+}
+</script></body></html>

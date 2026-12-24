@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+# City data is re-downloaded by step 1, so it is not stored in git.
+data/raw/
+data/processed/
+.lock
