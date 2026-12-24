@@ -271,6 +271,8 @@ NOTES = [
     "A street beside an over count is the best lead. That is a rule anyone can use without AI.",
     "Where no count is near, the model does no better than listing long streets that touch a main "
     + "road. What it adds is a chance for every street.",
+    "We also let the model use nearby counts (trial_nearby.py). It then finds about as many over "
+    + "streets as the neighbour rule, not clearly more, so we kept the simpler plan.",
     "High chances are too high: see calibration. Quote the hit rate of the list, not one chance.",
     "We kept the volume model over the classifier: hits are too close to separate, its chances "
     + "are nearer the truth, and it needs no second model.",

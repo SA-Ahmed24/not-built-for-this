@@ -37,6 +37,7 @@ nav button[aria-pressed="true"] { color: var(--text); border-bottom-color: var(-
 h1 { font-size: 27px; line-height: 1.15; letter-spacing: -.01em; margin: 12px 0 18px; }
 h2 { font-size: 21px; margin: 18px 0 8px; }
 h3 { font-size: 15px; margin: 20px 0 6px; }
+#finder { margin-bottom: 12px; }
 label { display: block; font-weight: 800; font-size: 18px; margin-bottom: 6px; }
 #search {
   width: 100%; font: inherit; font-size: 20px; padding: 14px; color: var(--text);
@@ -90,8 +91,9 @@ label { display: block; font-weight: 800; font-size: 18px; margin-bottom: 6px; }
 .ramp i:nth-of-type(3) { height: 7px; background: #9377cc; }
 .ramp i:nth-of-type(4) { height: 9px; background: #c3adee; }
 .ramp i:nth-of-type(5) { height: 11px; background: #fff; }
-.list { padding-left: 30px; }
-.list li { margin-bottom: 4px; }
+.list { list-style: none; padding: 0; counter-reset: item; }
+.list li { position: relative; margin-bottom: 4px; padding-left: 30px; counter-increment: item; }
+.list li::before { content: counter(item) "."; position: absolute; left: 0; top: 6px; color: var(--soft); }
 .list button { width: 100%; text-align: left; font: inherit; color: var(--text); background: none; border: 0; border-bottom: 1px solid var(--line); padding: 6px 0; cursor: pointer; }
 .list button:hover strong { text-decoration: underline; }
 .list small { display: block; color: var(--soft); }

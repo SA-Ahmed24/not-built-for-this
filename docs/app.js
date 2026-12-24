@@ -34,8 +34,10 @@ let drawnView = null;
 let selected = null; // { street, row }
 let spotRows = [];
 let currentView = "street";
-let spotGroup = "students";
-let spotKind = "most"; // or "dense"
+let spotGroup = "trades"; // the strongest and steadiest case
+let spotKind = "dense"; // or "most"
+let fitted = null; // what the map was last fitted to, until the visitor moves it
+let area = null; // the open map area at the last drawing size
 let shade = null; // five Path2D, lowest to highest, while "Most concentrated" is shown
 const SHADES = ["#4a3d70", "#6b55a3", "#9377cc", "#c3adee", "#ffffff"]; // same as style.css
 
@@ -262,22 +264,27 @@ function openArea() {
   return { left: panel.width, top: 0, width: window.innerWidth - panel.width, height: window.innerHeight };
 }
 
-function fit(rows, minSize = 500) {
+function fit(rows, minSize = 500, fill = 0.88) {
+  rows = [...rows];
+  fitted = [rows, minSize, fill];
   let [a, b, c, d] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const row of rows) {
     const box = boxes[row];
     [a, b, c, d] = [Math.min(a, box[0]), Math.min(b, box[1]), Math.max(c, box[2]), Math.max(d, box[3])];
   }
-  const area = openArea();
-  view.k = Math.min(area.width / Math.max(c - a, minSize), area.height / Math.max(d - b, minSize)) * 0.88;
+  area = openArea();
+  view.k = Math.min(area.width / Math.max(c - a, minSize), area.height / Math.max(d - b, minSize)) * fill;
   view.x = area.left + area.width / 2 - ((a + c) / 2) * view.k;
   view.y = area.top + area.height / 2 - ((b + d) / 2) * view.k;
   drawFull();
 }
 
-const fitCity = () => fit(lines.keys(), 1);
+// The city is wide and most map areas are not, so the far east and west edges
+// are allowed to run off a little to make the streets larger.
+const fitCity = () => fit(lines.keys(), 1, 1.1);
 
 function zoom(factor, x, y) {
+  fitted = null;
   const area = openArea();
   const cx = x ?? area.left + area.width / 2;
   const cy = y ?? area.top + area.height / 2;
@@ -289,6 +296,7 @@ function zoom(factor, x, y) {
 }
 
 function pan(dx, dy) {
+  fitted = null;
   view.x += dx;
   view.y += dy;
   moved();
@@ -361,10 +369,22 @@ function listenToMap() {
   $("zoom-all").addEventListener("click", () => data && fitCity());
 }
 
+/** The window changed size or a phone turned: keep the same thing in view. */
 function resize() {
+  const before = area;
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.round(canvas.clientWidth * ratio);
   canvas.height = Math.round(canvas.clientHeight * ratio);
+  drawnView = null; // the kept picture is the wrong size now
+  area = openArea();
+  if (fitted) {
+    fit(...fitted);
+    return;
+  }
+  if (before) { // the visitor had moved the map: keep its centre where it was
+    view.x += area.left + area.width / 2 - (before.left + before.width / 2);
+    view.y += area.top + area.height / 2 - (before.top + before.height / 2);
+  }
   drawFull();
 }
 
@@ -625,7 +645,9 @@ function choose(street, row, move) {
   $("search").value = data.streets[street][0];
   $("search-status").textContent = "";
   renderCard();
-  history.replaceState(null, "", `#${data.streets[street][1]}`);
+  // A new history entry per street, so the back button returns to the last one.
+  const link = `#${data.streets[street][1]}`;
+  if (location.hash !== link) history.pushState(null, "", link);
   if (move) {
     fit(members[street].length > 40 ? [row] : members[street], 900);
   } else {
@@ -673,10 +695,10 @@ function showGroup(group, kind = spotKind) {
 }
 
 function showShading(group) {
-  const { fifth, part, percent: inPart } = page.shading.groups[group];
+  const { fifth, part, percent: inPart, pattern } = page.shading.groups[group];
   shade = SHADES.map(() => new Path2D());
   page.shading.rows.forEach((row, i) => addLine(shade[Number(fifth[i])], lines[row]));
-  $("spot-note").textContent = `Estimate. Of the main-road stretches in the top fifth for ${GROUP_NAMES[group].toLowerCase()}, ${inPart}% are in the ${part} of the city. The broad pattern holds when the simulation is rerun; exact spots do not, so none are ranked.`;
+  $("spot-note").textContent = `Estimate. Of the main-road stretches in the top fifth for ${GROUP_NAMES[group].toLowerCase()}, ${inPart}% are in the ${part} of the city. ${pattern} Exact spots change between reruns, so none are ranked.`;
   $("spots").replaceChildren();
   spotRows = [];
   fitCity();
@@ -707,6 +729,7 @@ function showView(name) {
   currentView = name;
   for (const section of document.querySelectorAll("main > section")) section.hidden = section.id !== `view-${name}`;
   for (const button of document.querySelectorAll("nav button")) button.setAttribute("aria-pressed", String(button.dataset.view === name));
+  document.querySelector(`#view-${name} .finder-slot`).append($("finder"));
   $("panel").scrollTop = 0;
   spotRows = [];
   shade = null;
@@ -722,6 +745,15 @@ function showView(name) {
 }
 
 /* ---------- start ---------- */
+
+/** Back to the opening page, for the back button. */
+function clearStreet() {
+  selected = null;
+  $("card").hidden = true;
+  $("search").value = "";
+  showView("street");
+  fitCity();
+}
 
 function openFromLink() {
   const slug = decodeURIComponent(location.hash.slice(1));
@@ -757,12 +789,17 @@ async function start() {
   buildIndex();
   besideRows = new Set(page.beside);
   $("headline").textContent = page.headline;
+  $("details").textContent = page.details;
   for (const span of document.querySelectorAll(".recent-year")) span.textContent = page.recent_year;
   fillLists();
   listenToSearch();
   $("search").disabled = false;
   if (!openFromLink()) fitCity();
-  window.addEventListener("hashchange", openFromLink);
+  // Back and forward between links; typing a new link also fires this.
+  window.addEventListener("popstate", () => {
+    if (!openFromLink()) clearStreet();
+  });
+  new ResizeObserver(resize).observe(canvas);
   window.addEventListener("resize", resize);
   try {
     who = await load("who");

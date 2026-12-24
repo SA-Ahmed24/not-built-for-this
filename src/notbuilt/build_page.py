@@ -28,6 +28,9 @@ SAME_STREET_METRES = 1000
 NEXT_STREETS = 30
 # Counts older than this are too old to describe today's traffic (CONTRACT.md).
 RECENT_YEAR = 2015
+# Rough west/east lines (longitude, near Keele St and Victoria Park Ave) used to
+# say which part of the city a pattern sits in.
+WEST_OF, EAST_OF = -79.47, -79.30
 GROUPS = ["students", "tech", "finance", "health", "trades", "sales", "seniors"]
 STATUSES = ["none", "over", "within", "old_count", "check_first", "not_counted"]
 # When a street has many pieces, show the first kind in this order that it has.
@@ -188,7 +191,7 @@ def spot_lists(table, report):
     }
 
 
-def shading(table, audience):
+def shading(table, audience, report):
     """Every trustworthy main road sorted into fifths by each group's index (0 lowest).
 
     A ranked list of the most concentrated spots changed too much between reruns,
@@ -199,7 +202,7 @@ def shading(table, audience):
     middles = table.geometry.iloc[merged.row].interpolate(0.5, normalized=True)
     longitude = middles.to_crs(config.CRS_LATLON).x.to_numpy()
     part = np.select(
-        [longitude < audience_step.WEST_OF, longitude > audience_step.EAST_OF],
+        [longitude < WEST_OF, longitude > EAST_OF],
         ["west", "east"], "middle",
     )
     groups = {}
@@ -211,6 +214,7 @@ def shading(table, audience):
             "fifth": "".join(map(str, fifth)),
             "part": shares.index[0],
             "percent": round(100 * shares.iloc[0]),
+            "pattern": report["groups"][group].get("pattern_line", ""),
         }
     return {"rows": merged.row.tolist(), "groups": groups}
 
@@ -235,13 +239,28 @@ def next_lists(table, report):
     }
 
 
+def headline(report):
+    """A short opening line and the exact counts behind it, both from the report.
+
+    "Local" is the city's road class, not a promise that the street is residential.
+    """
+    facts = report["facts"]["Local_since_2022"]
+    over, counted = facts["over"], facts["counted"]
+    short = (f"1 in {round(counted / over)} counted stretches of local street carries more "
+             "traffic than the city's own guideline")
+    exact = (f"{over:,} of {counted:,} stretches counted since 2022 carried more than 2,500 "
+             f"vehicles a day. They are on {facts['street_names']:,} streets.")
+    return short, exact
+
+
 def page_data(table, audience, audience_report, report):
     """Headline, test results, caveats and the ranked lists."""
     row_of = dict(zip(table.segment_id, table.row))
     beside, lists = next_lists(table, report)
     tested = report["test_of_both_lists"]
     return {
-        "headline": report["headline"],
+        "headline": headline(report)[0],
+        "details": headline(report)[1],
         "test_sentence": report["test_sentence"],
         "tested": {
             "beside": [tested["beside_an_over_count"][k] for k in ("over", "streets")],
@@ -255,7 +274,7 @@ def page_data(table, audience, audience_report, report):
         "odd": {str(row_of[c["segment_id"]]): c["odd"] for c in report["facts"]["odd_cases"]},
         "recent_year": RECENT_YEAR,
         "spots": spot_lists(table, audience_report),
-        "shading": shading(table, audience),
+        "shading": shading(table, audience, audience_report),
     }
 
 
