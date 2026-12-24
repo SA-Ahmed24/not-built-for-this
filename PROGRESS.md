@@ -38,3 +38,16 @@ difference with its range. Write down what counts as a win before running anythi
 - [x] Freeze the version 2 locked scores in reports/locked_test.json; the code stops scoring those streets
 - [x] Batman attacks the blend; then reports, page (Spider-Man), docs (Lois Lane), Batman's gate, push
 - A truly fresh test: counts the city publishes after version 2. Score version 2 on them, as it is
+
+## Round four: the last one (until 9pm, 24 December)
+Version 2.1 is live (commit 7402045). Same rules as round three: locked streets stay shut, win rule
+on the board first, 10 splits, paired ranges by street name, report failures too. Use new splits
+(seeds 200 to 209), because seeds 100 to 109 have been used to choose things.
+- [x] Try A (Mister Terrific): use the same 30% step on every quiet street with its own recent intersection count, also when a street count is near. Finding #164 hints at it. One variant only. It passed the rule in #185; in src/, nothing rebuilt until Batman has looked
+- [x] Try B: chances between 50% and 65% run high (58% said, 49% happened, few streets). First check if that is more than luck. Only if it is, try one simple fix. Checked: it could be luck, so we stop
+- [x] Nothing to push from this round, so version 2.1 is final. We stop here: more tuning on the same streets would only flatter us
+
+## What would make it better from here
+- New counts. Score version 2.1, unchanged, on counts the city publishes after 24 December 2026. That is the only fresh test left
+- Real data on who drives where. Ride trips and census times are stand-ins
+- Someone trying the page on a real phone, and a person who knows Toronto roads checking the list

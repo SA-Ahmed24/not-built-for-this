@@ -148,6 +148,7 @@ Follow the data: roads → routes → trips → audience → intersection counts
 **Why.** After seeing numbers, it is easy to move the goalposts.
 **Example.** Rule: "find more over streets, and the whole 95% range of the gain must be above zero." A gain of +7 with range +3 to +11 passes. A gain of +7 with range −2 to +16 does not.
 **Real.** The 30% step was first a weight learned from data, with the rule posted before the test. A reviewer (an AI agent) tried to break it, could not, and suggested a fixed 0.3. Over 10 splits the top 100 of the harsh test went from 61.8 to 68.5, against 71.0 for the no-AI rule (`reports/blend_test.json`). Hit rates on single hidden streets barely changed. The 0.3 was picked after seeing results, and these are not locked streets.
+**Saying no to a win.** We also tried the 30% step on every quiet street with its own intersection count. The middle error there fell by about 1 point, on streets used to build the method, but high chances drifted up, so we left it out.
 **A test can be harsher than real life.** Emptying whole 3 km squares is good for showing weaknesses, but almost no real street is that cut off.
 **Look at.** `blend` in `model.py`, `src/notbuilt/blend_test.py`.
 **Interview.** *So is the new model better?* "Better in the harsh test on streets we built with. It has no locked score, so I don't claim more."
