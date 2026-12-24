@@ -1,7 +1,7 @@
 """Which quiet streets carry more cars than the city's guideline, and which should be counted next?
 
-Counted streets are simply compared with the guideline. For the others we turn the volume model's
-estimate into a chance of being over, then test that chance on streets the model never saw.
+Counted streets are simply compared with the guideline. For the others, a model learns from the
+road and from nearby counts, and gives a chance of being over.
 """
 
 import json
@@ -9,179 +9,208 @@ import json
 import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
-from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.model_selection import KFold
 from threadpoolctl import threadpool_limits
 
-from notbuilt.config import PROCESSED, REPORTS
-from notbuilt.model import PREDICT_YEAR, THREADS, TREES, fit, load_inputs, make_folds
+from notbuilt.config import PROCESSED, REPORTS, SEED
+from notbuilt.model import (
+    INNER_FOLDS,
+    N_FOLDS,
+    PREDICT_YEAR,
+    THREADS,
+    TREES,
+    load_inputs,
+    make_folds,
+)  # fmt: skip
 
 # Vehicles a day, from the city's Road Classification System (link in CONTRACT.md).
 LIMITS = {"Local": 2500, "Collector": 8000}
 RECENT_YEAR = 2015  # counts before this are shown as old: the street may have changed since
 NEWEST_YEAR = 2022  # for the headline: counts taken after the pandemic closures
 
-# A planner's rule: a count on the same street this close probably describes this block too.
-NEARBY_M = 500
+NEARBY_M = 500  # a count on the same street this close probably describes this block too
 # Counts closer than this are ignored: the other side of a divided road is the same road, and
-# would make the rule look better than it is. It also stops a street seeing its own count.
+# would make the test look better than it is. It also stops a street seeing its own count.
 TWIN_M = 40
+NEAREST = 5  # how many surrounding counts to average
 MAIN_ROAD_RANK = 3  # Minor Arterial or bigger, in the order of config.ROAD_CLASSES
-TOP = (50, 100, 200)
-CHANCE_BINS = [0, 0.05, 0.10, 0.20, 0.30, 1]
+
+# Distances (m) to a count, used to make the test streets look like the uncounted ones.
+SAME_STREET_BINS = [150, 300, 500, 1000, np.inf]
+ANY_COUNT_BINS = [75, 125]
+HIGH_CHANCE = 0.20
+CHANCE_BINS = [-0.001, 0.05, 0.10, 0.20, 0.30, 0.50, 1]
+# Fixed before looking: one year of city counting, and the length of the two lists we had then.
+TRIAL_PICKS = (458, 1114)
+RESAMPLES = 500
 
 
-def chance_over(log_volume, limit, errors):
+def nearest_same_street(streets, known, value):
+    """`value` at the closest count on the same street, and its distance (NaN if there is none)."""
+    found, metres = np.full(len(streets), np.nan), np.full(len(streets), np.nan)
+    xy, there, value = (
+        streets[["x", "y"]].to_numpy(),
+        known[["x", "y"]].to_numpy(),
+        np.asarray(value),
+    )
+    counted = known.groupby("name").indices
+    for name, rows in streets.groupby("name").indices.items():
+        if name == "Unnamed" or name not in counted:
+            continue
+        # Look at a few, because the closest may be the street itself or its other side.
+        k = range(1, min(NEAREST, len(counted[name])) + 1)
+        distance, which = cKDTree(there[counted[name]]).query(xy[rows], k=k)
+        distance = np.where(distance < TWIN_M, np.inf, distance)
+        best = distance.argmin(axis=1)[:, None]
+        metres[rows] = np.take_along_axis(distance, best, axis=1)[:, 0]
+        found[rows] = value[counted[name]][np.take_along_axis(which, best, axis=1)[:, 0]]
+    none = ~np.isfinite(metres)
+    found[none], metres[none] = np.nan, np.nan
+    return found, metres
+
+
+def add_nearby(X, streets, known):
+    """Add what the counts in `known` say about each street to its road facts."""
+    usual = known["log_volume"].groupby(known["road_class"]).transform("median")
+    busier = (known["log_volume"] - usual).to_numpy()  # compared with its own road class
+    same, same_m = nearest_same_street(streets, known, busier)
+    distance, which = cKDTree(known[["x", "y"]]).query(streets[["x", "y"]], k=2 * NEAREST)
+    allowed = distance >= TWIN_M
+    use = allowed & (allowed.cumsum(axis=1) <= NEAREST)
+    around = (busier[which] * use).sum(axis=1) / use.sum(axis=1)
+    return X.assign(same_street=same, same_street_m=same_m, around=around)
+
+
+def chance_over(log_volume, limit, misses):
     """The share of the model's past misses that would push this estimate over the limit.
 
     Example: the estimate is 1,250 and the limit 2,500. If 8% of streets the model had not seen
     carried more than double their estimate, the chance is 8%.
     """
     needed = np.log(limit) - np.asarray(log_volume)
-    errors = np.sort(errors)
-    return 1 - np.searchsorted(errors, needed, side="right") / len(errors)
+    return 1 - np.searchsorted(np.sort(misses), needed, side="right") / len(misses)
 
 
-def nearest_same_street(names, xy, counted_names, counted_xy, counted_value):
-    """Value at the closest count on the same street, and its distance (NaN if there is none)."""
-    value, metres = np.full(len(names), np.nan), np.full(len(names), np.nan)
-    counted_xy, counted_value = np.asarray(counted_xy), np.asarray(counted_value)
-    counted = pd.Series(range(len(counted_names))).groupby(np.asarray(counted_names)).indices
-    for name, rows in pd.Series(range(len(names))).groupby(np.asarray(names)).indices.items():
-        there = counted.get(name, [])
-        if name == "Unnamed" or len(there) == 0:
-            continue
-        # Look at a few, because the closest may be the street itself or its other side.
-        distance, which = cKDTree(counted_xy[there]).query(
-            xy[rows], k=range(1, min(5, len(there)) + 1)
-        )
-        distance = np.where(distance < TWIN_M, np.inf, distance)
-        best = distance.argmin(axis=1)
-        each = np.arange(len(rows))
-        ok = np.isfinite(distance[each, best])
-        value[rows[ok]] = counted_value[there[which[each, best]]][ok]
-        metres[rows[ok]] = distance[each, best][ok]
-    return value, metres
+def predict_chance(X_known, known, X_new, new):
+    """Chance of being over for the streets in `new`, using only the counts in `known`."""
+
+    def group(streets, inputs):  # misses are smaller near a count, so keep the two kinds apart
+        near = inputs["same_street_m"].le(NEARBY_M).to_numpy()
+        return streets["official_class"].to_numpy() + np.where(near, " near", "")
+
+    def fit(rows):
+        inputs = add_nearby(X_known.iloc[rows], known.iloc[rows], known.iloc[rows])
+        return HistGradientBoostingRegressor(**TREES).fit(inputs, known["log_volume"].iloc[rows])
+
+    misses = []
+    for seen, hidden in KFold(INNER_FOLDS, shuffle=True, random_state=SEED).split(known):
+        streets = known.iloc[hidden]
+        inputs = add_nearby(X_known.iloc[hidden], streets, known.iloc[seen])
+        miss = streets["log_volume"].to_numpy() - fit(seen).predict(inputs)
+        misses.append(pd.DataFrame({"miss": miss, "group": group(streets, inputs)}))
+    misses = pd.concat(misses).groupby("group")["miss"]
+
+    inputs = add_nearby(X_new, new, known)
+    estimate, kind, limit = fit(slice(None)).predict(inputs), group(new, inputs), new["limit"]
+    chance = np.full(len(new), np.nan)
+    for name in np.unique(kind[limit.notna()]):
+        rows = kind == name
+        chance[rows] = chance_over(estimate[rows], limit[rows], misses.get_group(name))
+    return chance
 
 
-def long_street_rule(X):
-    """A planner's rule without AI: streets touching a main road first, longest street first."""
-    return (X["best_class_touching"] <= MAIN_ROAD_RANK) * 1000 + X["street_km"]
+def nearby_facts(streets, known):
+    """Distances to the nearest counts, and the load (volume / limit) next door on this street."""
+    limited = known.dropna(subset=["limit"])
+    load, same_m = nearest_same_street(streets, limited, limited["volume"] / limited["limit"])
+    distance = cKDTree(known[["x", "y"]]).query(streets[["x", "y"]], k=NEAREST)[0]
+    any_m = np.where(distance < TWIN_M, np.inf, distance).min(axis=1)
+    nearby_load = np.where(same_m <= NEARBY_M, load, np.nan)
+    return streets.assign(same_m=same_m, any_m=any_m, nearby_load=nearby_load)
 
 
-def score_hidden_streets(X, counted):
-    """Score every counted Local and Collector segment using models that never saw its street.
+def score_hidden(X, known, folds):
+    """Score every counted Local and Collector street while its own count is hidden."""
+    parts = []
+    for train, test in folds:
+        seen, hidden = known.iloc[train], known.iloc[test]
+        part = nearby_facts(hidden, seen)
+        part["model"] = predict_chance(X.iloc[train], seen, X.iloc[test], hidden)
+        parts.append(part)
+    scored = pd.concat(parts).dropna(subset=["limit"]).sort_index()
+    scored["over"] = scored["volume"] > scored["limit"]
+    # Two rules a planner could use without AI. Long streets that touch a main road come first
+    # in one; the other starts with streets beside an over count, heaviest first.
+    long = (X["best_class_touching"] <= MAIN_ROAD_RANK) * 1000 + X["street_km"]
+    scored["long_street_rule"] = long[scored.index]
+    load = scored["nearby_load"]
+    scored["neighbour_rule"] = load.fillna(0)
+    rest = scored["long_street_rule"].where(load.isna(), -1)
+    scored["neighbour_then_long_rule"] = np.where(load > 1, 1e6 + load, rest)
+    return scored
 
-    Two ways to get a chance: `model` uses the volume model's error spread, `classifier` learns
-    over / not over directly. The other columns are rules a planner could use without AI.
+
+def match_weights(scored, uncounted):
+    """Uncounted streets sit further from a count, so weight the test streets to match them."""
+
+    def cell(s):
+        same = np.digitize(s["same_m"].fillna(np.inf), SAME_STREET_BINS).astype(str)
+        near = np.digitize(s["any_m"], ANY_COUNT_BINS).astype(str)
+        return s["official_class"] + " " + same + " " + near
+
+    share = cell(uncounted).value_counts(normalize=True)
+    return cell(scored).map(share / cell(scored).value_counts(normalize=True)).fillna(0)
+
+
+def hit_rate(scored, plan, share):
+    """Hit rate when a plan may pick this share of the (weighted) streets."""
+    s = scored.sort_values(plan, ascending=False, kind="stable")
+    weight = s["weight"].to_numpy() / s["weight"].sum()
+    taken = np.clip(share - (weight.cumsum() - weight), 0, weight)
+    return float((taken * s["over"]).sum() / taken.sum())
+
+
+def compare(scored, plans, n_uncounted):
+    """Hit rates at equal picks, with the 95% range of the model's lead over each rule.
+
+    The range comes from redrawing the test by street name many times: blocks of one street rise
+    and fall together, so redrawing single blocks would look too certain.
     """
-    limit = counted["official_class"].map(LIMITS).to_numpy()
-    kind, names = counted["official_class"].to_numpy(), counted["name"].to_numpy()
-    in_scope = ~np.isnan(limit)
-    log_volume = np.log(counted["daily_volume"].to_numpy())
-    load = counted["daily_volume"].to_numpy() / limit
-
-    out = pd.DataFrame({"over": load > 1, "class": kind, "name": names})
-    for number, (train, test) in enumerate(make_folds(X, names)):
-        volume_model, errors = fit(X.iloc[train], log_volume[train], names[train])
-        for name, class_limit in LIMITS.items():
-            rows = test[kind[test] == name]
-            estimate = volume_model.predict(X.iloc[rows])
-            past = errors[kind[train] == name]
-            out.loc[rows, "model"] = chance_over(estimate, class_limit, past)
-        test, train = test[in_scope[test]], train[in_scope[train]]
-        classifier = HistGradientBoostingClassifier(**TREES).fit(X.iloc[train], load[train] > 1)
-        out.loc[test, "classifier"] = classifier.predict_proba(X.iloc[test])[:, 1]
-        out.loc[test, "fold"] = number
-
-    out["long_street_rule"] = long_street_rule(X)
-    out = out[in_scope].reset_index(drop=True)
-    # The other rule: how loaded (volume / limit) is the nearest other count on the same street?
-    xy = X.loc[in_scope, ["x", "y"]].to_numpy()
-    nearest, metres = nearest_same_street(out["name"], xy, out["name"], xy, load[in_scope])
-    out["nearby_load"] = np.where(metres <= NEARBY_M, nearest, np.nan)
-    return out
-
-
-def hits(scored, column):
-    """If the city counted our top picks, how many would be over? And what share of all is that?"""
-    ranked = scored.sort_values(column, ascending=False, kind="stable")["over"]
-    found = {n: int(ranked.head(n).sum()) for n in TOP}
-    return {
-        f"top_{n}": {
-            "over": k,
-            "hit_rate": round(k / n, 3),
-            "share_found": round(k / ranked.sum(), 3),
+    rng = np.random.default_rng(SEED)
+    streets = list(scored.groupby("name").indices.values())
+    copies = []
+    for _ in range(RESAMPLES):
+        rows = np.concatenate([streets[i] for i in rng.integers(0, len(streets), len(streets))])
+        copies.append(scored.iloc[rng.permutation(rows)])
+    result = {"random": round(float(np.average(scored["over"], weights=scored["weight"])), 3)}
+    for picks in TRIAL_PICKS:
+        share = picks / n_uncounted
+        draws = {p: np.array([hit_rate(c, p, share) for c in copies]) for p in plans}
+        lead = {p: np.quantile(draws["model"] - draws[p], [0.025, 0.975]) for p in plans[1:]}
+        result[f"{picks}_picks"] = {p: round(hit_rate(scored, p, share), 3) for p in plans} | {
+            "model_lead_95": {p: v.round(3).tolist() for p, v in lead.items()}
         }
-        for n, k in found.items()
-    }
+    return result
 
 
-def calibration(scored, column):
+def said_and_happened(scored, groups):
     """When it says 30%, is it about 30%? Compare the chance given with what happened."""
-    bins = pd.cut(scored[column], CHANCE_BINS, include_lowest=True)
-    table = scored.groupby(bins, observed=True).agg(
-        streets=("over", "size"), said=(column, "mean"), happened=("over", "mean")
-    )
-    return table.round(3).to_dict("records")
-
-
-def test_both_lists(scored, n_alone):
-    """What a planner would do: streets beside an over count, then our picks where none is near.
-
-    `n_alone` is how many picks to take among streets with no count nearby. The last two entries
-    spend the same number of counts using only the model, or the no-AI rule for the second half.
-    """
-    beside = scored[scored["nearby_load"] > 1]
-    alone = scored[scored["nearby_load"].isna()]
-    picks = {
-        "beside_an_over_count": beside,
-        "model_where_none_is_near": alone.nlargest(n_alone, "model"),
-        "long_streets_where_none_is_near": alone.nlargest(n_alone, "long_street_rule"),
-        "model_only_same_total": scored.nlargest(len(beside) + n_alone, "model"),
-    }
-    result = {
-        name: {
-            "streets": len(p),
-            "over": int(p["over"].sum()),
-            "hit_rate": round(p["over"].mean(), 3),
+    return [
+        {
+            "group": str(name),
+            "streets": len(g),
+            "said": round(float(np.average(g["model"], weights=g["weight"])), 3),
+            "happened": round(float(np.average(g["over"], weights=g["weight"])), 3),
         }
-        for name, p in picks.items()
-    }
-    found = result["beside_an_over_count"]["over"] + result["model_where_none_is_near"]["over"]
-    return result | {
-        "both_lists_share_of_streets": round((len(beside) + n_alone) / len(scored), 3),
-        "both_lists_share_of_over_found": round(found / scored["over"].sum(), 3),
-        "base_rate_where_none_is_near": round(alone["over"].mean(), 3),
-    }
+        for name, g in scored.groupby(groups, observed=True)
+    ]
 
 
-def test_report(scored):
-    """Everything needed to judge the list, in one block."""
-    groups = {
-        "all": scored,
-        "Local": scored[scored["class"] == "Local"],
-        "Collector": scored[scored["class"] == "Collector"],
-        "no_count_nearby": scored[scored["nearby_load"].isna()],
-    }
-    methods = ["model", "classifier", "long_street_rule", "nearby_load"]
-    miss = {m: ((scored[m] - scored["over"]) ** 2).mean() for m in ("model", "classifier")}
-    miss["always_say_base_rate"] = scored["over"].var(ddof=0)
-    near = scored.dropna(subset=["nearby_load"])
-    return {
-        "groups": {
-            name: {"streets": len(g), "base_rate": round(g["over"].mean(), 3)}
-            | {m: hits(g, m) for m in methods if g[m].notna().any()}
-            for name, g in groups.items()
-        },
-        "calibration": {m: calibration(scored, m) for m in ("model", "classifier")},
-        "mean_squared_miss_of_chance": {m: round(v, 4) for m, v in miss.items()},
-        "model_hits_in_top_20_of_each_map_group": [
-            int(g.nlargest(20, "model")["over"].sum()) for _, g in scored.groupby("fold")
-        ],
-        "over_if_nearby_count_is_over": round(near[near["nearby_load"] > 1]["over"].mean(), 3),
-        "over_if_nearby_count_is_within": round(near[near["nearby_load"] <= 1]["over"].mean(), 3),
-        "streets_with_nearby_count_over": int((near["nearby_load"] > 1).sum()),
-    }
+def distance_group(streets):
+    """How far away the nearest count on the same street is."""
+    near = np.where(streets["same_m"] <= NEARBY_M, "within 500 m", "further away")
+    return np.where(streets["same_m"].isna(), "no count on the street", near)
 
 
 def odd_reason(table, roads):
@@ -195,88 +224,49 @@ def odd_reason(table, roads):
 
 def headline_facts(streets, roads):
     """Counts over the guideline by period, and the streets furthest over it."""
-    seen = streets.dropna(subset=["counted_volume"])
-    over = seen[seen["counted_volume"] > seen["limit"]]
-    by_period = {
-        f"{name}_since_{year}": {
-            "counted": int(((seen["official_class"] == name) & (seen["year"] >= year)).sum()),
-            "over": len(rows := over[(over["official_class"] == name) & (over["year"] >= year)]),
-            "street_names": rows["name"].nunique(),
-        }
-        for name in LIMITS
-        for year in (NEWEST_YEAR, RECENT_YEAR)
-    }
-    over = over[over["year"] >= RECENT_YEAR].assign(odd=lambda t: odd_reason(t, roads))
+    facts = {}
+    for name in LIMITS:
+        for year in (NEWEST_YEAR, RECENT_YEAR):
+            rows = streets[(streets["official_class"] == name) & (streets["year"] >= year)]
+            over = rows[rows["volume"] > rows["limit"]]
+            facts[f"{name}_since_{year}"] = {
+                "counted": len(rows), "over": len(over), "street_names": over["name"].nunique(),
+            }  # fmt: skip
+    over = streets[(streets["volume"] > streets["limit"]) & (streets["year"] >= RECENT_YEAR)]
+    over = over.assign(odd=odd_reason(over, roads)).rename(columns={"volume": "counted_volume"})
     over = over.sort_values("counted_volume", ascending=False)
     columns = ["segment_id", "name", "counted_volume", "year", "count_days"]
-
-    def most_over(name):
-        rows = over[(over["official_class"] == name) & (over["odd"] == "")]
-        rows = rows[rows["year"] >= NEWEST_YEAR].drop_duplicates("name")
-        return rows[columns].head(10).to_dict("records")
-
-    return by_period | {
-        "most_over_since_2022": {name: most_over(name) for name in LIMITS},
-        "odd_cases": over.loc[over["odd"] != "", [*columns, "odd"]].to_dict("records"),
+    top = over[(over["odd"] == "") & (over["year"] >= NEWEST_YEAR)].drop_duplicates("name")
+    facts[f"most_over_since_{NEWEST_YEAR}"] = {
+        name: rows[columns].head(10).to_dict("records")
+        for name, rows in top.groupby("official_class")
     }
-
-
-def build_streets(roads, X_all, counted, predictions):
-    """One row per Local or Collector segment, with its count or its chance of being over."""
-    streets = roads.loc[
-        roads["official_class"].isin(LIMITS), ["segment_id", "name", "official_class"]
-    ]
-    xy = X_all.loc[streets.index, ["x", "y"]].to_numpy()
-    streets = streets.assign(limit=streets["official_class"].map(LIMITS))
-    facts = counted[["segment_id", "daily_volume", "year", "count_days"]]
-    streets = streets.merge(facts, on="segment_id", how="left").merge(predictions, on="segment_id")
-    streets = streets.rename(columns={"daily_volume": "counted_volume"})
-    streets = streets.astype({"year": "Int64", "count_days": "Int64"})
-
-    has_count = streets["counted_volume"].notna()
-    # On counted streets predicted_volume came from a model that had not seen them, so the gap to
-    # the count is a fair sample of how wrong the model is on streets nobody has counted.
-    error = np.log(streets["counted_volume"] / streets["predicted_volume"])
-    for name, limit in LIMITS.items():
-        this = streets["official_class"] == name
-        estimate = np.log(streets.loc[this & ~has_count, "predicted_volume"])
-        chance = chance_over(estimate, limit, error[this & has_count])
-        streets.loc[this & ~has_count, "chance_over"] = chance
-
-    load = (streets["counted_volume"] / streets["limit"]).to_numpy()
-    c, u = has_count.to_numpy(), ~has_count.to_numpy()
-    names = streets["name"].to_numpy()
-    nearest, metres = nearest_same_street(names[u], xy[u], names[c], xy[c], load[c])
-    streets.loc[u, "nearby_load"] = np.where(metres <= NEARBY_M, nearest, np.nan)
-    return streets
+    facts["odd_cases"] = over.loc[over["odd"] != "", [*columns, "odd"]].to_dict("records")
+    return facts
 
 
 def add_status(streets):
-    """Label each street. `check_first` is as many streets as the city counts in one year.
-
-    The list is limited to streets with no count nearby: where there is one, it beats the model.
-    """
-    year, volume = streets["year"].fillna(0), streets["counted_volume"]
+    """Label each street. `check_first` is as many streets as the city counts in one year."""
+    year, volume = streets["year"].fillna(0), streets["volume"]
     streets["status"] = np.where(volume > streets["limit"], "over", "within")
     streets.loc[year < RECENT_YEAR, "status"] = "old_count"
     streets.loc[volume.isna(), "status"] = "not_counted"
-    a_year_of_counting = int((year == PREDICT_YEAR).sum())
-    unknown = streets[volume.isna() & streets["nearby_load"].isna()]
-    first = unknown.nlargest(a_year_of_counting, "chance_over").index
+    first = streets["chance_over"].nlargest(int((year == PREDICT_YEAR).sum())).index
     streets.loc[first, "status"] = "check_first"
     return streets
 
 
 NOTES = [
-    "A street beside an over count is the best lead. That is a rule anyone can use without AI.",
-    "Where no count is near, the model does no better than listing long streets that touch a main "
-    + "road. What it adds is a chance for every street.",
-    "We also let the model use nearby counts (trial_nearby.py). It then finds about as many over "
-    + "streets as the neighbour rule, not clearly more, so we kept the simpler plan.",
-    "High chances are too high: see calibration. Quote the hit rate of the list, not one chance.",
-    "We kept the volume model over the classifier: hits are too close to separate, its chances "
-    + "are nearer the truth, and it needs no second model.",
-    "The city chose which streets to count, so hit rates on uncounted streets may be lower.",
+    "Verdict of the trial: a draw. The model finds about as many over streets as looking next to "
+    + "streets already counted over, which needs no AI. We use it because it gives every street a "
+    + "chance, and those chances match what happened.",
+    "Chances were checked against how far away the nearest count on the same street is. Within "
+    + "500 m they hold. With no count on the street they run a little low, and between the two they "
+    + "run high. Too few high chances without a count within 500 m were tested to quote them.",
+    "The win rule was fixed first: the 95% range of the model's lead had to stay above zero.",
+    "The city chose which streets to count, so results on uncounted streets may be lower.",
+    "predictions.parquet comes from the volume model, which does not use nearby counts, so a "
+    + "street's estimate and its chance can point different ways.",
     "The road file does not say which Local streets are residential. Some of the busiest serve "
     + "shops, hospitals or industry, and our two odd-case rules do not catch those.",
 ]
@@ -284,23 +274,40 @@ NOTES = [
 
 def main():
     roads, X_all, counted, X = load_inputs()
-    predictions = pd.read_parquet(PROCESSED / "predictions.parquet")
-    predictions = predictions[["segment_id", "predicted_volume"]]
-    streets = add_status(build_streets(roads, X_all, counted, predictions))
-    columns = ["segment_id", "limit", "counted_volume", "year", "status", "chance_over"]
-    streets[columns].to_parquet(PROCESSED / "overload.parquet", index=False)
+    counts = counted[["segment_id", "daily_volume", "year", "count_days"]]
+    streets = pd.DataFrame(roads[["segment_id", "name", "road_class", "official_class"]])
+    streets = streets.assign(
+        x=X_all["x"], y=X_all["y"], limit=streets["official_class"].map(LIMITS)
+    )
+    streets = streets.merge(counts, on="segment_id", how="left")
+    streets = streets.astype({"year": "Int64", "count_days": "Int64"})
+    streets = streets.rename(columns={"daily_volume": "volume"})
+    streets["log_volume"] = np.log(streets["volume"])
+    known = streets.set_index("segment_id").loc[counted["segment_id"]].reset_index()  # as in X
 
-    scored = score_hidden_streets(X, counted)
+    todo = streets["volume"].isna() & streets["limit"].notna()
+    uncounted = nearby_facts(streets[todo], known)
+    chance = predict_chance(X, known, X_all[todo], uncounted)
+    streets.loc[todo, "chance_over"] = uncounted["chance_over"] = chance
+    streets = add_status(streets[streets["limit"].notna()].copy())
+    columns = ["segment_id", "limit", "volume", "year", "status", "chance_over"]
+    table = streets[columns].rename(columns={"volume": "counted_volume"}).astype({"limit": int})
+    table.to_parquet(PROCESSED / "overload.parquet", index=False)
+
+    # Test 1, how the list is really used: hide single streets, leave the counts around them.
+    single = KFold(N_FOLDS, shuffle=True, random_state=SEED).split(X)
+    scored = score_hidden(X, known, single)
+    scored["weight"] = match_weights(scored, uncounted)
+    trial = compare(scored, ["model", "neighbour_rule", "neighbour_then_long_rule"], len(uncounted))
+    # Test 2, an area nobody has counted: hide 3 km squares and every street name in them.
+    area = score_hidden(X, known, make_folds(X, known["name"].to_numpy()))
+    high = scored[scored["model"] > HIGH_CHANCE]
+    unsure = uncounted[
+        (uncounted["chance_over"] > HIGH_CHANCE) & ~(uncounted["same_m"] <= NEARBY_M)
+    ]
     first = streets[streets["status"] == "check_first"]
-    beside = streets[streets["counted_volume"].isna() & (streets["nearby_load"] > 1)]
-    beside = beside.sort_values("nearby_load", ascending=False)
-    # How good are the lists? Take the same share of the hidden streets with no count nearby.
-    listed = len(first) / (streets["counted_volume"].isna() & streets["nearby_load"].isna()).sum()
-    both = test_both_lists(scored, n_alone=round(listed * scored["nearby_load"].isna().sum()))
-
-    facts, test = headline_facts(streets, roads), test_report(scored)
+    facts = headline_facts(streets, roads)
     new = facts[f"Local_since_{NEWEST_YEAR}"]
-    everyone = test["groups"]["all"]
     report = {
         "headline": (
             f"Of {new['counted']:,} Local street segments the city counted since {NEWEST_YEAR}, "
@@ -308,27 +315,38 @@ def main():
             f"guideline for a Local street. They are on {new['street_names']} streets."
         ),
         "test_sentence": (
-            f"On counted streets hidden from the model, {everyone['model']['top_100']['over']} of "
-            f"its top 100 picks were over the guideline, against "
-            f"{100 * everyone['base_rate']:.0f} in 100 picked at random."
+            f"In a test on counted streets, {100 * trial['458_picks']['model']:.0f} of 100 picks "
+            f"were over the guideline, against {100 * trial['random']:.0f} at random. Looking "
+            f"next to streets already counted over found {100 * trial['458_picks']['neighbour_rule']:.0f}, "
+            "too close to call."
         ),
-        "facts": facts,
-        "test": test,
         "check_first": {
-            "rule": (
-                f"The {len(first)} highest chances among streets with no count on the same street "
-                f"within {NEARBY_M} m. {len(first)} is how many Local and Collector segments have "
-                f"{PREDICT_YEAR} as their latest count, so it is about one year of counting."
-            ),
-            "lowest_chance_on_list": round(first["chance_over"].min(), 3),
+            "streets": len(first),
+            "rule": f"Highest chances, as many as were last counted in {PREDICT_YEAR}.",
+            "lowest_chance": round(float(first["chance_over"].min()), 3),
+            "expected_share_over": round(float(first["chance_over"].mean()), 3),
         },
-        "test_of_both_lists": both,
-        "next_to_an_over_count": beside["segment_id"].tolist(),
+        "trial": trial,
+        "calibration": {
+            "by_chance": said_and_happened(scored, pd.cut(scored["model"], CHANCE_BINS)),
+            "by_distance_to_count": said_and_happened(scored, distance_group(scored)),
+            "by_distance_when_chance_is_high": said_and_happened(high, distance_group(high)),
+        },
+        "area_nobody_has_counted": {
+            "random_in_100": round(100 * float(area["over"].mean()), 1),
+            "over_in_top_100": {
+                p: int(area.nlargest(100, p)["over"].sum()) for p in ("model", "long_street_rule")
+            },
+        },
+        "facts": facts,
+        "next_to_an_over_count": uncounted.loc[uncounted["nearby_load"] > 1, "segment_id"].tolist(),
+        "high_chance_but_no_count_within_500_m": unsure["segment_id"].tolist(),
         "notes": NOTES,
-        "status_counts": streets["status"].value_counts().to_dict(),
     }
     (REPORTS / "overload.json").write_text(json.dumps(report, indent=1))
-    print(json.dumps(report | {"next_to_an_over_count": len(beside)}, indent=1))
+    print(
+        json.dumps({k: v for k, v in report.items() if not k.startswith(("facts", "next", "high"))})
+    )
 
 
 if __name__ == "__main__":

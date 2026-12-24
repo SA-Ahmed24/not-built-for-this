@@ -7,7 +7,7 @@ Chosen idea (24 Dec 2026): **Not Built For This**, plus a "who drives here" view
 - [x] Oracle: download, prepare, tests
 - [x] Flash: network, simulate, audience (overpass bug fixed)
 - [x] Flash: trim simulate.py, add top_hoods and reports/audience.json
-- [x] Mister Terrific: final model on fixed flows, overload.py, trial_nearby.py, tests
+- [x] Mister Terrific: final model on fixed flows, overload.py, tests
 - [x] Spider-Man: build_page.py, docs/index.html
 - [ ] Batman: independent review, fixes done
 - [ ] Lois Lane: README, LEARN.md, LINKEDIN.md, CONTRIBUTING.md

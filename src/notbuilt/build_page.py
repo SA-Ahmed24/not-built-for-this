@@ -7,6 +7,7 @@ here", loaded after) and page.json (headline and the two ranked lists).
 
 import json
 import re
+from datetime import date
 
 import geopandas as gpd
 import numpy as np
@@ -121,6 +122,16 @@ def street_list(table):
     return streets
 
 
+def unusable_counts(table):
+    """Rows the city did count but with no weekday figure we can use (see prepare.py).
+
+    The page must not call these "never counted".
+    """
+    city = pd.read_csv(config.RAW / "midblock_counts.csv", usecols=["centreline_id"])
+    found = table.segment_id.isin(city.centreline_id) & (table.volume == 0)
+    return table.row[found].tolist()
+
+
 def map_data(table, streets):
     """Everything needed to draw the map and fill a street's card, as columns."""
     lines = table.geometry.simplify(SIMPLIFY_METRES).to_crs(config.CRS_LATLON)
@@ -129,6 +140,8 @@ def map_data(table, streets):
         "classes": classes,
         "statuses": STATUSES,
         "streets": streets,
+        "hoods": sorted(table.hood.unique()),
+        "h": pd.Categorical(table.hood, categories=sorted(table.hood.unique())).codes.tolist(),
         "n": table.street.tolist(),
         "c": [classes.index(c) for c in table.road_class],
         "s": [STATUSES.index(s) for s in table.status],
@@ -224,18 +237,22 @@ def one_per_street(rows, table):
     return [int(r) for r in table.iloc[rows].drop_duplicates("street").row]
 
 
-def next_lists(table, report):
-    """Two reasons to count an uncounted street, kept apart because one is far stronger.
+def next_list(table):
+    """Uncounted streets to count next: highest chance first, one row per street."""
+    first = table[table.status == "check_first"].sort_values("chance", ascending=False)
+    return one_per_street(first.row.tolist(), table)[:NEXT_STREETS]
 
-    "beside": the next block of the same street was counted over (already ordered,
-    strongest first). "model": no count nearby, highest chance first.
-    """
-    row_of = dict(zip(table.segment_id, table.row))
-    beside = [int(row_of[i]) for i in report["next_to_an_over_count"]]
-    model = table[table.status == "check_first"].sort_values("chance", ascending=False)
-    return beside, {
-        "beside": one_per_street(beside, table)[:NEXT_STREETS],
-        "model": one_per_street(model.row.tolist(), table)[:NEXT_STREETS],
+
+def comparison(report):
+    """How the AI did against the simple neighbour rule, in the report's own numbers."""
+    trial = report["trial"]
+    picks = trial["458_picks"]
+    low = picks["model_lead_95"]["neighbour_rule"][0]
+    return {
+        "model": round(100 * picks["model"]),
+        "rule": round(100 * picks["neighbour_rule"]),
+        "random": round(100 * trial["random"]),
+        "drew": low <= 0,  # the rule fixed before testing: a win needs the range above zero
     }
 
 
@@ -253,24 +270,29 @@ def headline(report):
     return short, exact
 
 
+def downloaded_on():
+    """'23 December 2026': the City changes its counts daily, so the page says which day's."""
+    day = json.loads((config.REPORTS / "data.json").read_text())["counts_downloaded"]
+    day = date.fromisoformat(day)
+    return f"{day.day} {day:%B %Y}"
+
+
 def page_data(table, audience, audience_report, report):
-    """Headline, test results, caveats and the ranked lists."""
+    """Headline, test results, caveats and the ranked list."""
     row_of = dict(zip(table.segment_id, table.row))
-    beside, lists = next_lists(table, report)
-    tested = report["test_of_both_lists"]
+
+    def rows(ids):
+        return [int(row_of[i]) for i in ids]
+
     return {
         "headline": headline(report)[0],
         "details": headline(report)[1],
-        "test_sentence": report["test_sentence"],
-        "tested": {
-            "beside": [tested["beside_an_over_count"][k] for k in ("over", "streets")],
-            "model": [tested["model_where_none_is_near"][k] for k in ("over", "streets")],
-            "long_streets": [tested["long_streets_where_none_is_near"][k]
-                             for k in ("over", "streets")],
-            "random": tested["base_rate_where_none_is_near"],
-        },
-        "beside": beside,
-        "next": lists,
+        "downloaded": downloaded_on(),
+        "compared": comparison(report),
+        "next": next_list(table),
+        "beside": rows(report["next_to_an_over_count"]),
+        "no_number": rows(report["high_chance_but_no_count_within_500_m"]),
+        "unusable": unusable_counts(table),
         "odd": {str(row_of[c["segment_id"]]): c["odd"] for c in report["facts"]["odd_cases"]},
         "recent_year": RECENT_YEAR,
         "spots": spot_lists(table, audience_report),

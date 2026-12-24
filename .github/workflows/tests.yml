@@ -1,0 +1,28 @@
+# Runs the code checks on every push and pull request.
+# The city data is not stored in git, so tests that need it (test_build_page.py)
+# are skipped here. Run the pipeline and then pytest on your own machine for those.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      # Pinned to exact commits, so a changed tag cannot swap in other code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: ruff check src tests
+      - run: pytest -q

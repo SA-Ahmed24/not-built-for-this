@@ -2,6 +2,8 @@
 
 import json
 
+import geopandas as gpd
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -66,5 +68,26 @@ def test_lists_only_point_at_fair_rows(site):
     for row in page["shading"]["rows"]:
         assert "Arterial" in data["classes"][data["c"][row]]
         assert str(row) in site["who"]["rows"]  # who.json holds reliable rows only
-    for row in page["beside"] + page["next"]["model"]:
+    for row in page["next"]:
         assert data["v"][row] == 0
+
+
+def test_neighbourhood_belongs_to_the_stretch_not_the_street(site, ids):
+    """Huron St runs from University into the Annex, so one name per street is wrong."""
+    data = site["map"]
+    street = next(i for i, s in enumerate(data["streets"]) if s[0] == "Huron St")
+    roads = gpd.read_parquet(config.PROCESSED / "roads.parquet")
+    hoods = gpd.read_parquet(config.PROCESSED / "hoods.parquet").to_crs(roads.crs)
+    seen = set()
+    for row in np.flatnonzero(np.array(data["n"]) == street):
+        middle = roads.geometry.iloc[row].interpolate(0.5, normalized=True)
+        inside = hoods.name[hoods.contains(middle)]
+        assert data["hoods"][data["h"][row]] == inside.iloc[0]
+        seen.add(inside.iloc[0])
+    assert len(seen) > 1
+
+
+def test_counted_but_unusable_is_not_called_never_counted(site, ids):
+    rows = site["page"]["unusable"]
+    assert 219 in set(ids.iloc[rows])  # Donlea Dr: counted on a weekend only
+    assert all(site["map"]["v"][row] == 0 for row in rows)

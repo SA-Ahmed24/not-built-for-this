@@ -2,14 +2,15 @@
 name = "notbuilt"
 version = "0.1.0"
 description = "Which quiet Toronto streets carry more traffic than they were meant for, and who drives there?"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
+license = "MIT"
 dependencies = ["pandas", "numpy", "scipy", "scikit-learn", "geopandas", "openpyxl", "pyarrow", "certifi"]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]
 
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]

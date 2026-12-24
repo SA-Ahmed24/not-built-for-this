@@ -8,7 +8,8 @@ PROCESSED = ROOT / "data" / "processed"
 REPORTS = ROOT / "reports"
 DOCS_DATA = ROOT / "docs" / "data"
 
-# A fixed seed means everyone who runs the project gets the same numbers.
+# A fixed seed means the same input files always give the same numbers. The City updates its
+# counts almost daily, so a later download gives slightly different ones (see reports/data.json).
 SEED = 42
 
 # Metres-based map projection for southern Ontario. Latitude/longitude is in

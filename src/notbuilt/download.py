@@ -4,10 +4,11 @@ import json
 import shutil
 import ssl
 import urllib.request
+from datetime import date
 
 import certifi
 
-from notbuilt.config import RAW
+from notbuilt.config import RAW, REPORTS
 
 CKAN = "https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/package_show?id="
 
@@ -57,6 +58,13 @@ def download(url, target):
     part.replace(target)
 
 
+def record_dates():
+    """Save the day each file was fetched: the City changes the counts almost daily."""
+    days = {name: date.fromtimestamp((RAW / name).stat().st_mtime).isoformat() for name in FILES}
+    report = {"counts_downloaded": days["midblock_counts.csv"], "files": days}
+    (REPORTS / "data.json").write_text(json.dumps(report, indent=1))
+
+
 def main():
     RAW.mkdir(parents=True, exist_ok=True)
     for file_name, (package, resource_name) in FILES.items():
@@ -66,6 +74,7 @@ def main():
             continue
         download(resource_url(package, resource_name), target)
         print(f"fetched {file_name} ({target.stat().st_size / 1e6:.1f} MB)")
+    record_dates()
 
 
 if __name__ == "__main__":
