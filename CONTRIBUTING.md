@@ -18,7 +18,12 @@ You need three things. The fixed column names are what the later steps read.
 
 **A traffic guideline by road class**: for Toronto, local under 2,500 and collector under 8,000 vehicles a day. Find your city's own published one and link it. Do not borrow Toronto's.
 
-The simulation and audience steps also need **neighbourhoods** (`hoods.parquet`): `hood_id`, `name`, `population`, `workers`, `drivers`, `occupation_total`, `jobs`, `g_students`, `g_tech`, `g_finance`, `g_health`, `g_trades`, `g_sales`, `g_seniors`, `geometry`.
+The simulation and audience steps also need **neighbourhoods** (`hoods.parquet`): `hood_id`, `name`, `population`, `workers`, `drivers`, `occupation_total`, `jobs`, `g_students`, `g_tech`, `g_finance`, `g_health`, `g_trades`, `g_sales`, `g_seniors`, `commuters`, `commute_in_city`, `ward`, `geometry`.
+
+Two more inputs are used:
+
+- **Intersection counts** (`intersections.parquet`): `segment_id`, `node`, `year`, `hours`, `cars`, `daily_estimate`. `model.py` reads this file.
+- **Real trips between districts** (`rides.parquet`): `from_ward`, `to_ward`, `trips`, `minutes`, `km`. Used to check the simulation.
 
 Replace these:
 
@@ -27,15 +32,20 @@ Replace these:
 | `download.py`: `FILES`, `CKAN` | Your data sources |
 | `prepare.py`: `road_class`, `build_roads`, `SPEED_KMH`, `RECLASSIFY` | Your road file |
 | `prepare.py`: `build_counts` and its limits | Your counts and their clean-up |
+| `prepare.py`: `build_rides`, `ward_of` | Your real trip data and districts |
+| `intersections.py`: `FILES`, `read_turns`, `GRID_TILT`, `LEAVES_BY` | Your turning counts and street grid |
 | `prepare.py`: `census_table`, `census_value`, `read_jobs`, `move_jobs`, `build_hoods`, `main` | Your census and jobs |
 
-Toronto is also written into other places, so check these too: `config.py` (`CRS_METRES`, `ROAD_CLASSES`), `network.py` (`LAKESHORE_LINE`), `model.py` (`DOWNTOWN_LONLAT`, `PREDICT_YEAR`), `overload.py` (`LIMITS`, the year settings), `audience.py` (`counted_arterials` reads Toronto's count file), `build_page.py` (`WEST_OF`, `EAST_OF`, the headline text) and the wording in `docs/`.
+Toronto is also written into other places, so check these too: `locked_streets.txt` (draw your own locked quarter once), `config.py` (`CRS_METRES`, `ROAD_CLASSES`), `network.py` (`LAKESHORE_LINE`), `config.py` (`LIMITS`, `RECENT_YEAR`), `model.py` (`DOWNTOWN_LONLAT`, `PREDICT_YEAR`), `overload.py` (`NEWEST_YEAR`, `PICKS`), `validate_trips.py` (25 wards), `audience.py` (`counted_arterials` reads Toronto's count file), `build_page.py` (`WEST_OF`, `EAST_OF`, the headline text) and the wording in `docs/`.
 
 ## Starter issues
 
-1. **Find one-direction counts.** Some counts cover one direction of a two-way street and the summary file we use does not say which (`build_counts`). The city's raw 15-minute count files name the direction, so use them to flag these.
-2. **Say which local streets are residential.** Some of the busiest serve shops, hospitals or industry. Add a flag from a zoning or land-use source.
-3. **Better chances far from a count.** With no count within 500 m on the same street, chances are not dependable, and some streets get no number (`overload.py`).
-4. **Improve the simulation inside a road class.** Its ranking agrees well with counts across all roads, but weakly among local streets (0.21 on a scale where 1 is perfect, see `reports/simulation.json`). Try turn delays or through trips.
-5. **Fit the distance setting.** `DECAY_PER_MINUTE` in `simulate.py` was chosen by reasoning. Fit it on some counts and test it on others.
-6. **Test the page data on GitHub.** The automatic checks skip the tests in `test_build_page.py` because the city data is not stored in git. Add a small made-up sample so they run.
+Do not tune anything on the locked streets (`src/notbuilt/locked_streets.txt`).
+
+1. **Find more of the over streets.** On locked streets with an intersection count, the model finds only 30% of those over the guideline (`verdicts` in `reports/overload.json`).
+2. **Find one-direction counts.** The summary file we use does not say which counts cover one direction (`build_counts`). The city's raw 15-minute files do.
+3. **Say which local streets are residential.** Some of the busiest serve shops, hospitals or industry. Add a flag from a zoning or land-use source.
+4. **Check intersection figures on main roads.** They are scaled for local and collector streets only (`daily_factors`).
+5. **Newer job locations.** Job figures are from 2011. A newer source must be checked against real trips before it replaces them.
+6. **Match streets at diagonal intersections.** We drop an intersection when a side is unclear (`streets_by_side`). A safer match would bring more streets back.
+7. **Test the page data on GitHub.** The automatic checks skip the tests in `test_build_page.py` because the city data is not stored in git. Add a small made-up sample so they run.

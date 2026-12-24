@@ -75,11 +75,12 @@ def test_gravity_sends_every_driver_and_prefers_near_jobs():
         "drivers": np.array([100.0, 0, 0, 0]),
         "jobs": np.array([0.0, 50, 50, 0]),
         "gate_weight": np.array([0.0, 0, 0, 1]),
+        "outbound": np.array([0.3, 0.1, 0.1, 0]),
     }
     trips = simulate.gravity_trips(np.array([[0.0, 5, 30, 10]] * 4), places)
     assert np.isclose(trips[0].sum(), 100)
     assert trips[0, 1] > trips[0, 2]
-    assert np.isclose(trips[0, 3], 100 * simulate.OUTBOUND_SHARE)
+    assert np.isclose(trips[0, 3], 30)  # this area's own outbound share
     assert np.isclose(trips[3].sum(), 100 * simulate.INBOUND_PER_RESIDENT)
 
 
@@ -167,3 +168,26 @@ def test_pattern_notices_when_a_rerun_scrambles_the_map():
     assert same["rank_agreement"] == 1 and same["top_fifth_that_stays"] == 1
     flipped = base.assign(tech_index=-base.tech_index)
     assert audience.pattern({"base": base, "again": flipped}, ids, "tech")["rank_agreement"] == -1
+
+
+def test_like_rides_moves_drivers_between_wards_but_keeps_how_many_leave_home():
+    places = {"hood": np.array([0, 1, -1]), "ward": np.array([1, 2, 0])}
+    trips = np.array([[6.0, 4.0, 5.0], [5.0, 5.0, 0.0], [1.0, 1.0, 0.0]])
+    rides = pd.DataFrame({"from_ward": [1, 2], "to_ward": [2, 1], "trips": [10, 10]})
+    changed = simulate.like_rides(trips, places, rides)
+    assert changed[0].tolist() == [0, 10, 5]  # in-city total 10 kept, outbound untouched
+    assert changed[1].tolist() == [10, 0, 0]
+    assert changed[2].tolist() == trips[2].tolist()
+
+
+def test_a_call_holds_only_if_every_version_agrees_on_the_side_of_100():
+    def table(values):
+        frame = pd.DataFrame({"segment_id": [1, 2, 3], "reliable": True})
+        for group in audience.DENOMINATORS:
+            frame[f"{group}_index"] = values
+        return frame
+
+    others = {"real_rides": table([130, 90, None]), "new_starts": table([110, 120, 80])}
+    holds, summary = audience.check_calls(table([120, 80, 90]), others, [1, 2, 3])
+    assert holds["tech_holds"].tolist() == [True, False, False]
+    assert summary["tech"]["same_call_with_real_rides"] == 0.667

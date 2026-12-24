@@ -37,7 +37,7 @@
       <p id="details" class="note"></p>
       <div class="finder-slot"><div id="finder">
       <label for="search">Type your street</label>
-      <input id="search" type="text" autocomplete="off" spellcheck="false" disabled
+      <input id="search" type="text" maxlength="80" autocomplete="off" spellcheck="false" disabled
         role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list"
         placeholder="For example, Queen St W">
       <ul id="suggestions" role="listbox" hidden></ul>
@@ -47,6 +47,7 @@
         <span><i class="key over"></i>Thick orange: counted over the guideline (since <span class="recent-year">2015</span>)</span>
         <span><i class="key within"></i>Thin blue: counted within it</span>
         <span><i class="key other"></i>Grey: no verdict</span>
+        <span><i class="key estimated"></i>Dashed: no street count, but the intersection was counted</span>
       </p>
       <article id="card" hidden aria-live="polite"></article>
     </section>
@@ -61,9 +62,11 @@
         <button type="button" data-kind="most" aria-pressed="false">Most of them</button>
       </div>
       <p id="spot-note" class="honest"></p>
+      <p id="spot-detail" class="note"></p>
       <div id="shade-key" hidden>
         <p class="note">Each main road with enough data, shaded by fifths of the group&rsquo;s index. Brighter and thicker means more concentrated.</p>
         <p class="ramp"><span>Lowest fifth</span><i></i><i></i><i></i><i></i><i></i><span>Highest fifth</span></p>
+        <p class="ramp"><i class="unsure"></i><span>Dashed grey: too close to call whether it is above or below average</span></p>
       </div>
       <ol id="spots" class="list"></ol>
     </section>
@@ -73,6 +76,7 @@
       <div class="finder-slot"></div>
       <p>Streets with no usable count in the city&rsquo;s street count file that are most likely over the guideline. They are worth checking.</p>
       <p id="test-result" class="honest"></p>
+      <p id="area-result" class="honest"></p>
       <ol id="next" class="list"></ol>
     </section>
 
@@ -80,13 +84,17 @@
       <h2>How it works</h2>
       <div class="finder-slot"></div>
       <p>The City of Toronto counted vehicles on some streets and publishes those counts. Its <a href="https://www.toronto.ca/services-payments/streets-parking-transportation/traffic-management/road-classification-system/about-the-road-classification-system/" rel="noreferrer">Road Classification System</a> says a local street should carry under 2,500 vehicles a day, and a collector street 2,500 to 8,000. This page puts the two side by side.</p>
-      <p>A count is an average weekday from a few days of measuring. Where that file has no usable count for a street, a model that also looks at nearby counts estimates the chance it is over the guideline, to help decide where to count next.</p>
+      <p>A count is an average weekday from a few days of measuring. Where that file has no usable count for a street, a model that also looks at nearby street counts and intersection counts estimates the chance it is over the guideline, to help decide where to count next.</p>
+      <h2>How the driving simulation was checked</h2>
+      <p><span id="trips"></span> This checks agreement, not accuracy: nobody has true driver data for each road.</p>
       <h2>What it can&rsquo;t tell you</h2>
+      <p id="ceiling"></p>
       <ul>
         <li>Over the guideline does not mean illegal or dangerous.</li>
         <li>The city chose which streets to count, so shares apply to counted streets only.</li>
         <li>Counts before <span class="recent-year">2015</span> are too old to judge today&rsquo;s traffic.</li>
         <li>A street with no usable count in that file is only ever worth checking. The city may have counted it in another way.</li>
+        <li>A figure from an intersection count is an estimate: the cars entering and leaving by that street, scaled to a day. It is not a street count and gets no verdict.</li>
         <li>&ldquo;Local&rdquo; is the city&rsquo;s road class. It does not always mean a residential street: some of the busiest serve shops, hospitals or industry.</li>
         <li>It can&rsquo;t say what causes the traffic, including navigation apps.</li>
         <li>&ldquo;Who drives here&rdquo; is a neighbourhood estimate from simulated commutes and 2021 census shares. It never describes real individuals. Volumes come from real counts; only the mix is simulated. Cars from outside the city are not in the audience mix.</li>

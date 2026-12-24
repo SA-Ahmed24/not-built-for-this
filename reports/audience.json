@@ -6,13 +6,15 @@
   "score = counted daily volume x estimated share. Use it to order spots, not as a head count.",
   "Some City counts cover one direction only, and many are a few days long or years old.",
   "stability compares the published run with simulated drivers taking varied routes, and with different random start points. It shows sensitivity to those choices, not accuracy.",
-  "Rerun check over all groups: a typical index moves 0.59 to 3.31 points (it typically sits 5.8 to 21.65 points from 100), and 9 to 15 of the 15 spots stay on the list."
+  "No one has true driver data per road, so the index has no accuracy score. calls compares it with a version where drivers cross between wards like real ride-hail trips. Show a road as above or below average only where <group>_holds is true in audience.parquet.",
+  "The ride swap only moves trips between wards. Census shares, routes and choices within a ward stay ours, so high agreement does not show the index is right.",
+  "Rerun check over all groups: a typical index moves 0.51 to 3.24 points (it typically sits 6.77 to 22.95 points from 100), and 10 to 14 of the 15 spots stay on the list."
  ],
  "groups": {
   "students": {
    "city_share": 0.1153,
-   "differ_from_busiest": 3,
-   "plain_line": "Nearly the same as just picking the busiest roads (3 of 15 differ): the audience estimate adds little for this group. When the simulation is rerun differently, 1 of those 3 stay listed.",
+   "differ_from_busiest": 4,
+   "plain_line": "4 of 15 spots differ from simply picking the busiest roads. When the simulation is rerun differently, 2 of those 4 stay listed.",
    "spots": [
     {
      "segment_id": 20364356,
@@ -20,9 +22,9 @@
      "daily_volume": 55214.0,
      "year": 2016,
      "cross_streets": "Markham Rd: Select Ave - Steeles Ave E",
-     "index": 107.5,
-     "estimated_share": 0.1239,
-     "score": 6840.0
+     "index": 109.3,
+     "estimated_share": 0.126,
+     "score": 6957.0
     },
     {
      "segment_id": 30121301,
@@ -30,9 +32,9 @@
      "daily_volume": 64750.0,
      "year": 2019,
      "cross_streets": "Lake Shore Blvd W to Martin Goodman Trl",
-     "index": 88.6,
-     "estimated_share": 0.1022,
-     "score": 6615.0
+     "index": 85.6,
+     "estimated_share": 0.0987,
+     "score": 6391.0
     },
     {
      "segment_id": 446233,
@@ -40,9 +42,9 @@
      "daily_volume": 54147.0,
      "year": 2021,
      "cross_streets": "Black Creek Dr to Lawrence Ave W",
-     "index": 100.4,
-     "estimated_share": 0.1158,
-     "score": 6268.0
+     "index": 101.8,
+     "estimated_share": 0.1173,
+     "score": 6353.0
     },
     {
      "segment_id": 443573,
@@ -50,9 +52,9 @@
      "daily_volume": 51445.0,
      "year": 2026,
      "cross_streets": "Bayview Ave: Lawrence Bayview N Ramp - Arjay Cres",
-     "index": 105.6,
-     "estimated_share": 0.1218,
-     "score": 6265.0
+     "index": 106.5,
+     "estimated_share": 0.1227,
+     "score": 6315.0
     },
     {
      "segment_id": 14673478,
@@ -60,9 +62,9 @@
      "daily_volume": 50226.0,
      "year": 2016,
      "cross_streets": "Dufferin St: Gerry Fitzgerald Dr - Steeles Ave W",
-     "index": 100.8,
-     "estimated_share": 0.1162,
-     "score": 5838.0
+     "index": 104.3,
+     "estimated_share": 0.1203,
+     "score": 6042.0
     },
     {
      "segment_id": 20061060,
@@ -70,9 +72,9 @@
      "daily_volume": 47754.0,
      "year": 2024,
      "cross_streets": "Yonge St: York Mills Rd - William Carson Cres",
-     "index": 102.6,
-     "estimated_share": 0.1183,
-     "score": 5649.0
+     "index": 102.8,
+     "estimated_share": 0.1185,
+     "score": 5660.0
     },
     {
      "segment_id": 442289,
@@ -82,7 +84,7 @@
      "cross_streets": "Lawrence Ave E: Lawrence W / DVP N Ramp - Underhill Dr",
      "index": 105.9,
      "estimated_share": 0.1221,
-     "score": 5575.0
+     "score": 5572.0
     },
     {
      "segment_id": 10154475,
@@ -90,9 +92,9 @@
      "daily_volume": 44531.0,
      "year": 2024,
      "cross_streets": "Keele St: Tilbury Dr - Wandle Ave",
-     "index": 107.3,
-     "estimated_share": 0.1237,
-     "score": 5509.0
+     "index": 107.0,
+     "estimated_share": 0.1233,
+     "score": 5492.0
     },
     {
      "segment_id": 14663886,
@@ -100,9 +102,9 @@
      "daily_volume": 43054.0,
      "year": 2019,
      "cross_streets": "Ellesmere Rd: Mondeo Dr - Gladeside Rd",
-     "index": 108.5,
-     "estimated_share": 0.1251,
-     "score": 5385.0
+     "index": 108.7,
+     "estimated_share": 0.1254,
+     "score": 5397.0
     },
     {
      "segment_id": 9134281,
@@ -110,9 +112,9 @@
      "daily_volume": 39905.0,
      "year": 2017,
      "cross_streets": "Eglinton Ave E to Midland Ave",
-     "index": 115.6,
-     "estimated_share": 0.1332,
-     "score": 5316.0
+     "index": 115.9,
+     "estimated_share": 0.1336,
+     "score": 5333.0
     },
     {
      "segment_id": 30124419,
@@ -120,29 +122,19 @@
      "daily_volume": 38884.0,
      "year": 2026,
      "cross_streets": "Markham Rd: Roman Abraham Blvd - Ellesmere Rd",
-     "index": 117.2,
-     "estimated_share": 0.1351,
-     "score": 5253.0
+     "index": 117.8,
+     "estimated_share": 0.1358,
+     "score": 5279.0
     },
     {
-     "segment_id": 1140829,
-     "name": "Avenue Rd",
-     "daily_volume": 47289.0,
-     "year": 2024,
-     "cross_streets": "Avenue Rd: Dupont St - Macpherson Ave",
-     "index": 95.9,
-     "estimated_share": 0.1105,
-     "score": 5227.0
-    },
-    {
-     "segment_id": 20053109,
+     "segment_id": 439153,
      "name": "Steeles Ave W",
-     "daily_volume": 36409.0,
-     "year": 2026,
-     "cross_streets": "Steeles Ave W: Walkway 2 W of Kipling and S of Steeles - Walkway E of Gihon Spring and S of Steeles",
-     "index": 123.9,
-     "estimated_share": 0.1428,
-     "score": 5200.0
+     "daily_volume": 39248.0,
+     "year": 2019,
+     "cross_streets": "Steeles Ave W: Irondale Dr - Klondike Dr",
+     "index": 116.2,
+     "estimated_share": 0.1339,
+     "score": 5256.0
     },
     {
      "segment_id": 14661127,
@@ -150,9 +142,19 @@
      "daily_volume": 43391.0,
      "year": 2024,
      "cross_streets": "Bathurst St: Brenthall Ave - Finch Corridor Trl",
-     "index": 103.6,
-     "estimated_share": 0.1195,
-     "score": 5183.0
+     "index": 104.6,
+     "estimated_share": 0.1205,
+     "score": 5230.0
+    },
+    {
+     "segment_id": 20053109,
+     "name": "Steeles Ave W",
+     "daily_volume": 36409.0,
+     "year": 2026,
+     "cross_streets": "Steeles Ave W: Walkway 2 W of Kipling and S of Steeles - Walkway E of Gihon Spring and S of Steeles",
+     "index": 124.2,
+     "estimated_share": 0.1431,
+     "score": 5211.0
     },
     {
      "segment_id": 60040776,
@@ -160,9 +162,9 @@
      "daily_volume": 39350.0,
      "year": 2026,
      "cross_streets": "Lawrence Ave E: Canlish Rd - Kennedy Rd",
-     "index": 114.1,
-     "estimated_share": 0.1315,
-     "score": 5176.0
+     "index": 114.7,
+     "estimated_share": 0.1322,
+     "score": 5203.0
     }
    ],
    "busiest": [
@@ -172,9 +174,9 @@
      "daily_volume": 64750.0,
      "year": 2019,
      "cross_streets": "Lake Shore Blvd W to Martin Goodman Trl",
-     "index": 88.6,
-     "estimated_share": 0.1022,
-     "score": 6615.0
+     "index": 85.6,
+     "estimated_share": 0.0987,
+     "score": 6391.0
     },
     {
      "segment_id": 20364356,
@@ -182,9 +184,9 @@
      "daily_volume": 55214.0,
      "year": 2016,
      "cross_streets": "Markham Rd: Select Ave - Steeles Ave E",
-     "index": 107.5,
-     "estimated_share": 0.1239,
-     "score": 6840.0
+     "index": 109.3,
+     "estimated_share": 0.126,
+     "score": 6957.0
     },
     {
      "segment_id": 446233,
@@ -192,9 +194,9 @@
      "daily_volume": 54147.0,
      "year": 2021,
      "cross_streets": "Black Creek Dr to Lawrence Ave W",
-     "index": 100.4,
-     "estimated_share": 0.1158,
-     "score": 6268.0
+     "index": 101.8,
+     "estimated_share": 0.1173,
+     "score": 6353.0
     },
     {
      "segment_id": 443573,
@@ -202,9 +204,9 @@
      "daily_volume": 51445.0,
      "year": 2026,
      "cross_streets": "Bayview Ave: Lawrence Bayview N Ramp - Arjay Cres",
-     "index": 105.6,
-     "estimated_share": 0.1218,
-     "score": 6265.0
+     "index": 106.5,
+     "estimated_share": 0.1227,
+     "score": 6315.0
     },
     {
      "segment_id": 14673478,
@@ -212,9 +214,9 @@
      "daily_volume": 50226.0,
      "year": 2016,
      "cross_streets": "Dufferin St: Gerry Fitzgerald Dr - Steeles Ave W",
-     "index": 100.8,
-     "estimated_share": 0.1162,
-     "score": 5838.0
+     "index": 104.3,
+     "estimated_share": 0.1203,
+     "score": 6042.0
     },
     {
      "segment_id": 20061060,
@@ -222,9 +224,9 @@
      "daily_volume": 47754.0,
      "year": 2024,
      "cross_streets": "Yonge St: York Mills Rd - William Carson Cres",
-     "index": 102.6,
-     "estimated_share": 0.1183,
-     "score": 5649.0
+     "index": 102.8,
+     "estimated_share": 0.1185,
+     "score": 5660.0
     },
     {
      "segment_id": 1140829,
@@ -232,9 +234,9 @@
      "daily_volume": 47289.0,
      "year": 2024,
      "cross_streets": "Avenue Rd: Dupont St - Macpherson Ave",
-     "index": 95.9,
-     "estimated_share": 0.1105,
-     "score": 5227.0
+     "index": 94.6,
+     "estimated_share": 0.1091,
+     "score": 5159.0
     },
     {
      "segment_id": 442289,
@@ -244,7 +246,7 @@
      "cross_streets": "Lawrence Ave E: Lawrence W / DVP N Ramp - Underhill Dr",
      "index": 105.9,
      "estimated_share": 0.1221,
-     "score": 5575.0
+     "score": 5572.0
     },
     {
      "segment_id": 10154475,
@@ -252,9 +254,9 @@
      "daily_volume": 44531.0,
      "year": 2024,
      "cross_streets": "Keele St: Tilbury Dr - Wandle Ave",
-     "index": 107.3,
-     "estimated_share": 0.1237,
-     "score": 5509.0
+     "index": 107.0,
+     "estimated_share": 0.1233,
+     "score": 5492.0
     },
     {
      "segment_id": 103197,
@@ -262,9 +264,9 @@
      "daily_volume": 43619.0,
      "year": 2024,
      "cross_streets": "Steeles Ave E: Kelvin Grove Ave - Kennedy Rd",
-     "index": 95.8,
-     "estimated_share": 0.1104,
-     "score": 4817.0
+     "index": 96.6,
+     "estimated_share": 0.1114,
+     "score": 4859.0
     },
     {
      "segment_id": 14661127,
@@ -272,9 +274,9 @@
      "daily_volume": 43391.0,
      "year": 2024,
      "cross_streets": "Bathurst St: Brenthall Ave - Finch Corridor Trl",
-     "index": 103.6,
-     "estimated_share": 0.1195,
-     "score": 5183.0
+     "index": 104.6,
+     "estimated_share": 0.1205,
+     "score": 5230.0
     },
     {
      "segment_id": 436375,
@@ -283,8 +285,8 @@
      "year": 2016,
      "cross_streets": "Bayview Ave: Clearcrest Ave - Steeles Ave E",
      "index": 97.9,
-     "estimated_share": 0.1128,
-     "score": 4893.0
+     "estimated_share": 0.1129,
+     "score": 4896.0
     },
     {
      "segment_id": 14663886,
@@ -292,9 +294,9 @@
      "daily_volume": 43054.0,
      "year": 2019,
      "cross_streets": "Ellesmere Rd: Mondeo Dr - Gladeside Rd",
-     "index": 108.5,
-     "estimated_share": 0.1251,
-     "score": 5385.0
+     "index": 108.7,
+     "estimated_share": 0.1254,
+     "score": 5397.0
     },
     {
      "segment_id": 9134281,
@@ -302,9 +304,9 @@
      "daily_volume": 39905.0,
      "year": 2017,
      "cross_streets": "Eglinton Ave E to Midland Ave",
-     "index": 115.6,
-     "estimated_share": 0.1332,
-     "score": 5316.0
+     "index": 115.9,
+     "estimated_share": 0.1336,
+     "score": 5333.0
     },
     {
      "segment_id": 8891,
@@ -312,23 +314,32 @@
      "daily_volume": 39766.0,
      "year": 2024,
      "cross_streets": "Weston Rd: Rogers Rd - Porter Ave",
-     "index": 96.4,
-     "estimated_share": 0.1111,
-     "score": 4420.0
+     "index": 96.1,
+     "estimated_share": 0.1108,
+     "score": 4407.0
     }
    ],
    "pattern": {
-    "main_road_segments": 6264,
-    "rank_agreement": 0.96,
-    "top_fifth_that_stays": 0.87,
-    "line": "When the simulation is rerun differently, at least 87% of the brightest fifth stays in the brightest fifth."
+    "main_road_segments": 6311,
+    "rank_agreement": 0.97,
+    "top_fifth_that_stays": 0.9,
+    "line": "When the simulation is rerun differently, at least 90% of the brightest fifth stays in the brightest fifth."
    },
-   "pattern_line": "When the simulation is rerun differently, at least 87% of the brightest fifth stays in the brightest fifth."
+   "pattern_line": "When the simulation is rerun differently, at least 90% of the brightest fifth stays in the brightest fifth.",
+   "calls": {
+    "main_road_segments": 6311,
+    "same_call_with_real_rides": 0.963,
+    "same_call_by_luck": 0.505,
+    "same_call_in_every_rerun": 0.892,
+    "median_index_change_with_real_rides": 1.0,
+    "line": "Above or below the city average: 96% of main road stretches keep that call when drivers go where real rides go, 89% in every rerun."
+   },
+   "calls_line": "Above or below the city average: 96% of main road stretches keep that call when drivers go where real rides go, 89% in every rerun."
   },
   "tech": {
    "city_share": 0.1092,
    "differ_from_busiest": 5,
-   "plain_line": "5 of 15 spots differ from simply picking the busiest roads. When the simulation is rerun differently, 0 to 3 of those 5 stay listed.",
+   "plain_line": "5 of 15 spots differ from simply picking the busiest roads. When the simulation is rerun differently, 1 to 2 of those 5 stay listed.",
    "spots": [
     {
      "segment_id": 436375,
@@ -336,9 +347,9 @@
      "daily_volume": 43371.0,
      "year": 2016,
      "cross_streets": "Bayview Ave: Clearcrest Ave - Steeles Ave E",
-     "index": 149.2,
-     "estimated_share": 0.1629,
-     "score": 7064.0
+     "index": 150.1,
+     "estimated_share": 0.1638,
+     "score": 7104.0
     },
     {
      "segment_id": 30121301,
@@ -346,9 +357,9 @@
      "daily_volume": 64750.0,
      "year": 2019,
      "cross_streets": "Lake Shore Blvd W to Martin Goodman Trl",
-     "index": 92.8,
-     "estimated_share": 0.1013,
-     "score": 6562.0
+     "index": 95.2,
+     "estimated_share": 0.1039,
+     "score": 6726.0
     },
     {
      "segment_id": 20061060,
@@ -356,19 +367,9 @@
      "daily_volume": 47754.0,
      "year": 2024,
      "cross_streets": "Yonge St: York Mills Rd - William Carson Cres",
-     "index": 125.1,
-     "estimated_share": 0.1366,
-     "score": 6523.0
-    },
-    {
-     "segment_id": 443573,
-     "name": "Bayview Ave",
-     "daily_volume": 51445.0,
-     "year": 2026,
-     "cross_streets": "Bayview Ave: Lawrence Bayview N Ramp - Arjay Cres",
-     "index": 103.3,
-     "estimated_share": 0.1128,
-     "score": 5803.0
+     "index": 124.2,
+     "estimated_share": 0.1355,
+     "score": 6472.0
     },
     {
      "segment_id": 20364356,
@@ -376,9 +377,19 @@
      "daily_volume": 55214.0,
      "year": 2016,
      "cross_streets": "Markham Rd: Select Ave - Steeles Ave E",
-     "index": 95.6,
-     "estimated_share": 0.1044,
-     "score": 5764.0
+     "index": 95.9,
+     "estimated_share": 0.1047,
+     "score": 5783.0
+    },
+    {
+     "segment_id": 443573,
+     "name": "Bayview Ave",
+     "daily_volume": 51445.0,
+     "year": 2026,
+     "cross_streets": "Bayview Ave: Lawrence Bayview N Ramp - Arjay Cres",
+     "index": 102.1,
+     "estimated_share": 0.1114,
+     "score": 5732.0
     },
     {
      "segment_id": 439659,
@@ -386,19 +397,9 @@
      "daily_volume": 48770.0,
      "year": 2026,
      "cross_streets": "Dufferin St: Stanstead Dr - Finch Ave W",
-     "index": 91.0,
-     "estimated_share": 0.0993,
-     "score": 4843.0
-    },
-    {
-     "segment_id": 1140829,
-     "name": "Avenue Rd",
-     "daily_volume": 47289.0,
-     "year": 2024,
-     "cross_streets": "Avenue Rd: Dupont St - Macpherson Ave",
-     "index": 92.2,
-     "estimated_share": 0.1006,
-     "score": 4757.0
+     "index": 91.2,
+     "estimated_share": 0.0995,
+     "score": 4854.0
     },
     {
      "segment_id": 103197,
@@ -406,9 +407,9 @@
      "daily_volume": 43619.0,
      "year": 2024,
      "cross_streets": "Steeles Ave E: Kelvin Grove Ave - Kennedy Rd",
-     "index": 98.9,
-     "estimated_share": 0.108,
-     "score": 4709.0
+     "index": 101.0,
+     "estimated_share": 0.1102,
+     "score": 4809.0
     },
     {
      "segment_id": 442289,
@@ -416,9 +417,19 @@
      "daily_volume": 45648.0,
      "year": 2020,
      "cross_streets": "Lawrence Ave E: Lawrence W / DVP N Ramp - Underhill Dr",
-     "index": 92.8,
-     "estimated_share": 0.1012,
-     "score": 4622.0
+     "index": 93.5,
+     "estimated_share": 0.1021,
+     "score": 4660.0
+    },
+    {
+     "segment_id": 1140829,
+     "name": "Avenue Rd",
+     "daily_volume": 47289.0,
+     "year": 2024,
+     "cross_streets": "Avenue Rd: Dupont St - Macpherson Ave",
+     "index": 89.1,
+     "estimated_share": 0.0973,
+     "score": 4600.0
     },
     {
      "segment_id": 14661127,
@@ -426,9 +437,9 @@
      "daily_volume": 43391.0,
      "year": 2024,
      "cross_streets": "Bathurst St: Brenthall Ave - Finch Corridor Trl",
-     "index": 93.4,
-     "estimated_share": 0.1019,
-     "score": 4421.0
+     "index": 94.3,
+     "estimated_share": 0.1029,
+     "score": 4465.0
     },
     {
      "segment_id": 14663886,
@@ -436,19 +447,9 @@
      "daily_volume": 43054.0,
      "year": 2019,
      "cross_streets": "Ellesmere Rd: Mondeo Dr - Gladeside Rd",
-     "index": 93.5,
-     "estimated_share": 0.1021,
-     "score": 4395.0
-    },
-    {
-     "segment_id": 10335730,
-     "name": "Steeles Ave W",
-     "daily_volume": 33019.0,
-     "year": 2026,
-     "cross_streets": "Steeles Ave W: Hilda Ave - Cactus Ave",
-     "index": 115.5,
-     "estimated_share": 0.1261,
-     "score": 4163.0
+     "index": 93.1,
+     "estimated_share": 0.1016,
+     "score": 4375.0
     },
     {
      "segment_id": 5482850,
@@ -456,9 +457,29 @@
      "daily_volume": 28005.0,
      "year": 2018,
      "cross_streets": "Finch Ave E: Page Ave - East Don River Trl",
-     "index": 133.7,
-     "estimated_share": 0.1459,
-     "score": 4087.0
+     "index": 138.9,
+     "estimated_share": 0.1517,
+     "score": 4247.0
+    },
+    {
+     "segment_id": 7130376,
+     "name": "Yonge St",
+     "daily_volume": 31722.0,
+     "year": 2025,
+     "cross_streets": "Yonge St: Churchill Ave - Horsham Ave",
+     "index": 119.8,
+     "estimated_share": 0.1307,
+     "score": 4147.0
+    },
+    {
+     "segment_id": 10335730,
+     "name": "Steeles Ave W",
+     "daily_volume": 33019.0,
+     "year": 2026,
+     "cross_streets": "Steeles Ave W: Hilda Ave - Cactus Ave",
+     "index": 114.9,
+     "estimated_share": 0.1254,
+     "score": 4140.0
     },
     {
      "segment_id": 20050549,
@@ -466,19 +487,9 @@
      "daily_volume": 33629.0,
      "year": 2016,
      "cross_streets": "Warden Ave: Walkway S of Steeles and E of Warden - Steeles Ave E",
-     "index": 111.3,
-     "estimated_share": 0.1214,
-     "score": 4084.0
-    },
-    {
-     "segment_id": 446523,
-     "name": "Black Creek Dr",
-     "daily_volume": 54144.0,
-     "year": 2021,
-     "cross_streets": "Black Creek Dr: Trethewey Dr - Lawrence Ave W",
-     "index": 68.3,
-     "estimated_share": 0.0746,
-     "score": 4037.0
+     "index": 111.9,
+     "estimated_share": 0.1222,
+     "score": 4108.0
     }
    ],
    "busiest": [
@@ -488,9 +499,9 @@
      "daily_volume": 64750.0,
      "year": 2019,
      "cross_streets": "Lake Shore Blvd W to Martin Goodman Trl",
-     "index": 92.8,
-     "estimated_share": 0.1013,
-     "score": 6562.0
+     "index": 95.2,
+     "estimated_share": 0.1039,
+     "score": 6726.0
     },
     {
      "segment_id": 20364356,
@@ -498,9 +509,9 @@
      "daily_volume": 55214.0,
      "year": 2016,
      "cross_streets": "Markham Rd: Select Ave - Steeles Ave E",
-     "index": 95.6,
-     "estimated_share": 0.1044,
-     "score": 5764.0
+     "index": 95.9,
+     "estimated_share": 0.1047,
+     "score": 5783.0
     },
     {
      "segment_id": 446233,
@@ -508,9 +519,9 @@
      "daily_volume": 54147.0,
      "year": 2021,
      "cross_streets": "Black Creek Dr to Lawrence Ave W",
-     "index": 64.8,
-     "estimated_share": 0.0707,
-     "score": 3829.0
+     "index": 62.6,
+     "estimated_share": 0.0683,
+     "score": 3697.0
     },
     {
      "segment_id": 443573,
@@ -518,9 +529,9 @@
      "daily_volume": 51445.0,
      "year": 2026,
      "cross_streets": "Bayview Ave: Lawrence Bayview N Ramp - Arjay Cres",
-     "index": 103.3,
-     "estimated_share": 0.1128,
-     "score": 5803.0
+     "index": 102.1,
+     "estimated_share": 0.1114,
+     "score": 5732.0
     },
     {
      "segment_id": 14673478,
@@ -528,9 +539,9 @@
      "daily_volume": 50226.0,
      "year": 2016,
      "cross_streets": "Dufferin St: Gerry Fitzgerald Dr - Steeles Ave W",
-     "index": 87.5,
-     "estimated_share": 0.0956,
-     "score": 4800.0
+     "index": 85.4,
+     "estimated_share": 0.0932,
+     "score": 4682.0
     },
     {
      "segment_id": 20061060,
@@ -538,9 +549,9 @@
      "daily_volume": 47754.0,
      "year": 2024,
      "cross_streets": "Yonge St: York Mills Rd - William Carson Cres",
-     "index": 125.1,
-     "estimated_share": 0.1366,
-     "score": 6523.0
+     "index": 124.2,
+     "estimated_share": 0.1355,
+     "score": 6472.0
     },
     {
      "segment_id": 1140829,
@@ -548,9 +559,9 @@
      "daily_volume": 47289.0,
      "year": 2024,
      "cross_streets": "Avenue Rd: Dupont St - Macpherson Ave",
-     "index": 92.2,
-     "estimated_share": 0.1006,
-     "score": 4757.0
+     "index": 89.1,
+     "estimated_share": 0.0973,
+     "score": 4600.0
     },
     {
      "segment_id": 442289,
@@ -558,9 +569,9 @@
      "daily_volume": 45648.0,
      "year": 2020,
      "cross_streets": "Lawrence Ave E: Lawrence W / DVP N Ramp - Underhill Dr",
-     "index": 92.8,
-     "estimated_share": 0.1012,
-     "score": 4622.0
+     "index": 93.5,
+     "estimated_share": 0.1021,
+     "score": 4660.0
     },
     {
      "segment_id": 10154475,
@@ -568,9 +579,9 @@
      "daily_volume": 44531.0,
      "year": 2024,
      "cross_streets": "Keele St: Tilbury Dr - Wandle Ave",
-     "index": 67.1,
-     "estimated_share": 0.0733,
-     "score": 3263.0
+     "index": 65.1,
+     "estimated_share": 0.071,
+     "score": 3163.0
     },
     {
      "segment_id": 103197,
@@ -578,9 +589,9 @@
      "daily_volume": 43619.0,
      "year": 2024,
      "cross_streets": "Steeles Ave E: Kelvin Grove Ave - Kennedy Rd",
-     "index": 98.9,
-     "estimated_share": 0.108,
-     "score": 4709.0
+     "index": 101.0,
+     "estimated_share": 0.1102,
+     "score": 4809.0
     },
     {
      "segment_id": 14661127,
@@ -588,9 +599,9 @@
      "daily_volume": 43391.0,
      "year": 2024,
      "cross_streets": "Bathurst St: Brenthall Ave - Finch Corridor Trl",
-     "index": 93.4,
-     "estimated_share": 0.1019,
-     "score": 4421.0
+     "index": 94.3,
+     "estimated_share": 0.1029,
+     "score": 4465.0
     },
     {
      "segment_id": 436375,
@@ -598,9 +609,9 @@
      "daily_volume": 43371.0,
      "year": 2016,
      "cross_streets": "Bayview Ave: Clearcrest Ave - Steeles Ave E",
-     "index": 149.2,
-     "estimated_share": 0.1629,
-     "score": 7064.0
+     "index": 150.1,
+     "estimated_share": 0.1638,
+     "score": 7104.0
     },
     {
      "segment_id": 14663886,
@@ -608,9 +619,9 @@
      "daily_volume": 43054.0,
      "year": 2019,
      "cross_streets": "Ellesmere Rd: Mondeo Dr - Gladeside Rd",
-     "index": 93.5,
-     "estimated_share": 0.1021,
-     "score": 4395.0
+     "index": 93.1,
+     "estimated_share": 0.1016,
+     "score": 4375.0
     },
     {
      "segment_id": 9134281,
@@ -618,9 +629,9 @@
      "daily_volume": 39905.0,
      "year": 2017,
      "cross_streets": "Eglinton Ave E to Midland Ave",
-     "index": 83.0,
-     "estimated_share": 0.0906,
-     "score": 3616.0
+     "index": 82.5,
+     "estimated_share": 0.0901,
+     "score": 3594.0
     },
     {
      "segment_id": 8891,
@@ -628,23 +639,32 @@
      "daily_volume": 39766.0,
      "year": 2024,
      "cross_streets": "Weston Rd: Rogers Rd - Porter Ave",
-     "index": 64.6,
-     "estimated_share": 0.0706,
-     "score": 2806.0
+     "index": 63.6,
+     "estimated_share": 0.0694,
+     "score": 2761.0
     }
    ],
    "pattern": {
-    "main_road_segments": 6264,
+    "main_road_segments": 6311,
     "rank_agreement": 0.96,
-    "top_fifth_that_stays": 0.83,
-    "line": "When the simulation is rerun differently, at least 83% of the brightest fifth stays in the brightest fifth."
+    "top_fifth_that_stays": 0.86,
+    "line": "When the simulation is rerun differently, at least 86% of the brightest fifth stays in the brightest fifth."
    },
-   "pattern_line": "When the simulation is rerun differently, at least 83% of the brightest fifth stays in the brightest fifth."
+   "pattern_line": "When the simulation is rerun differently, at least 86% of the brightest fifth stays in the brightest fifth.",
+   "calls": {
+    "main_road_segments": 6311,
+    "same_call_with_real_rides": 0.979,
+    "same_call_by_luck": 0.625,
+    "same_call_in_every_rerun": 0.894,
+    "median_index_change_with_real_rides": 1.5,
+    "line": "Above or below the city average: 98% of main road stretches keep that call when drivers go where real rides go, 89% in every rerun."
+   },
+   "calls_line": "Above or below the city average: 98% of main road stretches keep that call when drivers go where real rides go, 89% in every rerun."
   },
   "finance": {
    "city_share": 0.2154,
    "differ_from_busiest": 4,
-   "plain_line": "4 of 15 spots differ from simply picking the busiest roads. When the simulation is rerun differently, 3 to 4 of those 4 stay listed.",
+   "plain_line": "4 of 15 spots differ from simply picking the busiest roads. When the simulation is rerun differently, 4 of those 4 stay listed.",
    "spots": [
     {
      "segment_id": 30121301,
@@ -652,9 +672,9 @@
      "daily_volume": 64750.0,
      "year": 2019,
      "cross_streets": "Lake Shore Blvd W to Martin Goodman Trl",
-     "index": 95.0,
-     "estimated_share": 0.2047,
-     "score": 13251.0
+     "index": 95.2,
+     "estimated_share": 0.205,
+     "score": 13274.0
     },
     {
      "segment_id": 443573,
@@ -662,9 +682,9 @@
      "daily_volume": 51445.0,
      "year": 2026,
      "cross_streets": "Bayview Ave: Lawrence Bayview N Ramp - Arjay Cres",
-     "index": 116.4,
-     "estimated_share": 0.2507,
-     "score": 12897.0
+     "index": 119.2,
+     "estimated_share": 0.2568,
+     "score": 13214.0
     },
     {
      "segment_id": 1140829,
@@ -672,9 +692,9 @@
      "daily_volume": 47289.0,
      "year": 2024,
      "cross_streets": "Avenue Rd: Dupont St - Macpherson Ave",
-     "index": 121.3,
-     "estimated_share": 0.2614,
-     "score": 12359.0
+     "index": 122.0,
+     "estimated_share": 0.2628,
+     "score": 12429.0
     },
     {
      "segment_id": 20061060,
@@ -682,9 +702,9 @@
      "daily_volume": 47754.0,
      "year": 2024,
      "cross_streets": "Yonge St: York Mills Rd - William Carson Cres",
-     "index": 114.0,
-     "estimated_share": 0.2455,
-     "score": 11724.0
+     "index": 116.5,
+     "estimated_share": 0.2509,
+     "score": 11981.0
     },
     {
      "segment_id": 20364356,
@@ -692,9 +712,9 @@
      "daily_volume": 55214.0,
      "year": 2016,
      "cross_streets": "Markham Rd: Select Ave - Steeles Ave E",
-     "index": 92.1,
-     "estimated_share": 0.1985,
-     "score": 10959.0
+     "index": 89.9,
+     "estimated_share": 0.1936,
+     "score": 10691.0
     },
     {
      "segment_id": 436375,
@@ -702,9 +722,9 @@
      "daily_volume": 43371.0,
      "year": 2016,
      "cross_streets": "Bayview Ave: Clearcrest Ave - Steeles Ave E",
-     "index": 106.4,
-     "estimated_share": 0.2293,
-     "score": 9943.0
+     "index": 106.6,
+     "estimated_share": 0.2297,
+     "score": 9962.0
     },
     {
      "segment_id": 446523,
@@ -712,9 +732,9 @@
      "daily_volume": 54144.0,
      "year": 2021,
      "cross_streets": "Black Creek Dr: Trethewey Dr - Lawrence Ave W",
-     "index": 80.9,
-     "estimated_share": 0.1743,
-     "score": 9439.0
+     "index": 80.8,
+     "estimated_share": 0.1741,
+     "score": 9429.0
     },
     {
      "segment_id": 442289,
@@ -722,9 +742,9 @@
      "daily_volume": 45648.0,
      "year": 2020,
      "cross_streets": "Lawrence Ave E: Lawrence W / DVP N Ramp - Underhill Dr",
-     "index": 92.1,
-     "estimated_share": 0.1985,
-     "score": 9059.0
+     "index": 92.7,
+     "estimated_share": 0.1996,
+     "score": 9112.0
     },
     {
      "segment_id": 14673478,
@@ -732,9 +752,9 @@
      "daily_volume": 50226.0,
      "year": 2016,
      "cross_streets": "Dufferin St: Gerry Fitzgerald Dr - Steeles Ave W",
-     "index": 82.7,
-     "estimated_share": 0.1781,
-     "score": 8947.0
+     "index": 80.8,
+     "estimated_share": 0.174,
+     "score": 8738.0
     },
     {
      "segment_id": 103197,
@@ -742,9 +762,9 @@
      "daily_volume": 43619.0,
      "year": 2024,
      "cross_streets": "Steeles Ave E: Kelvin Grove Ave - Kennedy Rd",
-     "index": 93.9,
-     "estimated_share": 0.2023,
-     "score": 8825.0
+     "index": 92.0,
+     "estimated_share": 0.1982,
+     "score": 8647.0
     },
     {
      "segment_id": 909674,
@@ -752,9 +772,9 @@
      "daily_volume": 37877.0,
      "year": 2026,
      "cross_streets": "Eglinton Ave W: Widdicombe Hill Blvd - Martin Grove Rd",
-     "index": 101.0,
-     "estimated_share": 0.2175,
-     "score": 8240.0
+     "index": 100.9,
+     "estimated_share": 0.2174,
+     "score": 8235.0
     },
     {
      "segment_id": 1115,
@@ -762,29 +782,9 @@
      "daily_volume": 37530.0,
      "year": 2018,
      "cross_streets": "O'Connor Dr: Athlone Rd - Airley Cres",
-     "index": 100.8,
-     "estimated_share": 0.2171,
-     "score": 8147.0
-    },
-    {
-     "segment_id": 10154475,
-     "name": "Keele St",
-     "daily_volume": 44531.0,
-     "year": 2024,
-     "cross_streets": "Keele St: Tilbury Dr - Wandle Ave",
-     "index": 83.3,
-     "estimated_share": 0.1795,
-     "score": 7992.0
-    },
-    {
-     "segment_id": 14663886,
-     "name": "Ellesmere Rd",
-     "daily_volume": 43054.0,
-     "year": 2019,
-     "cross_streets": "Ellesmere Rd: Mondeo Dr - Gladeside Rd",
-     "index": 85.7,
-     "estimated_share": 0.1847,
-     "score": 7950.0
+     "index": 101.0,
+     "estimated_share": 0.2176,
+     "score": 8166.0
     },
     {
      "segment_id": 2311874,
@@ -792,9 +792,29 @@
      "daily_volume": 31916.0,
      "year": 2015,
      "cross_streets": "Oriole Pkwy to Kilbarry Rd (id: 2311874)",
-     "index": 114.5,
-     "estimated_share": 0.2467,
-     "score": 7874.0
+     "index": 116.6,
+     "estimated_share": 0.2512,
+     "score": 8019.0
+    },
+    {
+     "segment_id": 10154475,
+     "name": "Keele St",
+     "daily_volume": 44531.0,
+     "year": 2024,
+     "cross_streets": "Keele St: Tilbury Dr - Wandle Ave",
+     "index": 83.4,
+     "estimated_share": 0.1797,
+     "score": 8000.0
+    },
+    {
+     "segment_id": 14663886,
+     "name": "Ellesmere Rd",
+     "daily_volume": 43054.0,
+     "year": 2019,
+     "cross_streets": "Ellesmere Rd: Mondeo Dr - Gladeside Rd",
+     "index": 85.1,
+     "estimated_share": 0.1834,
+     "score": 7895.0
     }
    ],
    "busiest": [
@@ -804,9 +824,9 @@
      "daily_volume": 64750.0,
      "year": 2019,
      "cross_streets": "Lake Shore Blvd W to Martin Goodman Trl",
-     "index": 95.0,
-     "estimated_share": 0.2047,
-     "score": 13251.0
+     "index": 95.2,
+     "estimated_share": 0.205,
+     "score": 13274.0
     },
     {
      "segment_id": 20364356,
@@ -814,9 +834,9 @@
      "daily_volume": 55214.0,
      "year": 2016,
      "cross_streets": "Markham Rd: Select Ave - Steeles Ave E",
-     "index": 92.1,
-     "estimated_share": 0.1985,
-     "score": 10959.0
+     "index": 89.9,
+     "estimated_share": 0.1936,
+     "score": 10691.0
     },
     {
      "segment_id": 446233,
@@ -824,9 +844,9 @@
      "daily_volume": 54147.0,
      "year": 2021,
      "cross_streets": "Black Creek Dr to Lawrence Ave W",
-     "index": 79.4,
-     "estimated_share": 0.1711,
-     "score": 9263.0
+     "index": 78.7,
+     "estimated_share": 0.1696,
+     "score": 9185.0
     },
     {
      "segment_id": 443573,
@@ -834,9 +854,9 @@
      "daily_volume": 51445.0,
      "year": 2026,
      "cross_streets": "Bayview Ave: Lawrence Bayview N Ramp - Arjay Cres",
-     "index": 116.4,
-     "estimated_share": 0.2507,
-     "score": 12897.0
+     "index": 119.2,
+     "estimated_share": 0.2568,
+     "score": 13214.0
     },
     {
      "segment_id": 14673478,
@@ -844,9 +864,9 @@
      "daily_volume": 50226.0,
      "year": 2016,
      "cross_streets": "Dufferin St: Gerry Fitzgerald Dr - Steeles Ave W",
-     "index": 82.7,
-     "estimated_share": 0.1781,
-     "score": 8947.0
+     "index": 80.8,
+     "estimated_share": 0.174,
+     "score": 8738.0
     },
     {
      "segment_id": 20061060,
@@ -854,9 +874,9 @@
      "daily_volume": 47754.0,
      "year": 2024,
      "cross_streets": "Yonge St: York Mills Rd - William Carson Cres",
-     "index": 114.0,
-     "estimated_share": 0.2455,
-     "score": 11724.0
+     "index": 116.5,
+     "estimated_share": 0.2509,
+     "score": 11981.0
     },
     {
      "segment_id": 1140829,
@@ -864,9 +884,9 @@
      "daily_volume": 47289.0,
      "year": 2024,
      "cross_streets": "Avenue Rd: Dupont St - Macpherson Ave",
-     "index": 121.3,
-     "estimated_share": 0.2614,
-     "score": 12359.0
+     "index": 122.0,
+     "estimated_share": 0.2628,
+     "score": 12429.0
     },
     {
      "segment_id": 442289,
@@ -874,9 +894,9 @@
      "daily_volume": 45648.0,
      "year": 2020,
      "cross_streets": "Lawrence Ave E: Lawrence W / DVP N Ramp - Underhill Dr",
-     "index": 92.1,
-     "estimated_share": 0.1985,
-     "score": 9059.0
+     "index": 92.7,
+     "estimated_share": 0.1996,
+     "score": 9112.0
     },
     {
      "segment_id": 10154475,
@@ -884,9 +904,9 @@
      "daily_volume": 44531.0,
      "year": 2024,
      "cross_streets": "Keele St: Tilbury Dr - Wandle Ave",
-     "index": 83.3,
-     "estimated_share": 0.1795,
-     "score": 7992.0
+     "index": 83.4,
+     "estimated_share": 0.1797,
+     "score": 8000.0
     },
     {
      "segment_id": 103197,
@@ -894,9 +914,9 @@
      "daily_volume": 43619.0,
      "year": 2024,
      "cross_streets": "Steeles Ave E: Kelvin Grove Ave - Kennedy Rd",
-     "index": 93.9,
-     "estimated_share": 0.2023,
-     "score": 8825.0
+     "index": 92.0,
+     "estimated_share": 0.1982,
+     "score": 8647.0
     },
     {
      "segment_id": 14661127,
@@ -904,9 +924,9 @@
      "daily_volume": 43391.0,
      "year": 2024,
      "cross_streets": "Bathurst St: Brenthall Ave - Finch Corridor Trl",
-     "index": 81.1,
-     "estimated_share": 0.1747,
-     "score": 7581.0
+     "index": 80.9,
+     "estimated_share": 0.1742,
+     "score": 7558.0
     },
     {
      "segment_id": 436375,
@@ -914,9 +934,9 @@
      "daily_volume": 43371.0,
      "year": 2016,
      "cross_streets": "Bayview Ave: Clearcrest Ave - Steeles Ave E",
-     "index": 106.4,
-     "estimated_share": 0.2293,
-     "score": 9943.0
+     "index": 106.6,
+     "estimated_share": 0.2297,
+     "score": 9962.0
     },
     {
      "segment_id": 14663886,
@@ -924,9 +944,9 @@
      "daily_volume": 43054.0,
      "year": 2019,
      "cross_streets": "Ellesmere Rd: Mondeo Dr - Gladeside Rd",
-     "index": 85.7,
-     "estimated_share": 0.1847,
-     "score": 7950.0
+     "index": 85.1,
+     "estimated_share": 0.1834,
+     "score": 7895.0
     },
     {
      "segment_id": 9134281,
@@ -934,9 +954,9 @@
      "daily_volume": 39905.0,
      "year": 2017,
      "cross_streets": "Eglinton Ave E to Midland Ave",
-     "index": 87.3,
-     "estimated_share": 0.1881,
-     "score": 7508.0
+     "index": 86.1,
+     "estimated_share": 0.1855,
+     "score": 7404.0
     },
     {
      "segment_id": 8891,
@@ -944,43 +964,52 @@
      "daily_volume": 39766.0,
      "year": 2024,
      "cross_streets": "Weston Rd: Rogers Rd - Porter Ave",
-     "index": 80.3,
-     "estimated_share": 0.1729,
-     "score": 6876.0
+     "index": 79.8,
+     "estimated_share": 0.1718,
+     "score": 6832.0
     }
    ],
    "pattern": {
-    "main_road_segments": 6264,
-    "rank_agreement": 0.95,
-    "top_fifth_that_stays": 0.81,
-    "line": "When the simulation is rerun differently, at least 81% of the brightest fifth stays in the brightest fifth."
+    "main_road_segments": 6311,
+    "rank_agreement": 0.96,
+    "top_fifth_that_stays": 0.82,
+    "line": "When the simulation is rerun differently, at least 82% of the brightest fifth stays in the brightest fifth."
    },
-   "pattern_line": "When the simulation is rerun differently, at least 81% of the brightest fifth stays in the brightest fifth."
+   "pattern_line": "When the simulation is rerun differently, at least 82% of the brightest fifth stays in the brightest fifth.",
+   "calls": {
+    "main_road_segments": 6311,
+    "same_call_with_real_rides": 0.966,
+    "same_call_by_luck": 0.526,
+    "same_call_in_every_rerun": 0.883,
+    "median_index_change_with_real_rides": 1.1,
+    "line": "Above or below the city average: 97% of main road stretches keep that call when drivers go where real rides go, 88% in every rerun."
+   },
+   "calls_line": "Above or below the city average: 97% of main road stretches keep that call when drivers go where real rides go, 88% in every rerun."
   },
   "health": {
    "city_share": 0.0721,
    "differ_from_busiest": 2,
-   "plain_line": "Nearly the same as just picking the busiest roads (2 of 15 differ): the audience estimate adds little for this group. When the simulation is rerun differently, 1 of those 2 stay listed.",
+   "plain_line": "Nearly the same as just picking the busiest roads (2 of 15 differ): the audience estimate adds little for this group. When the simulation is rerun differently, 1 to 2 of those 2 stay listed.",
    "spots": [
-    {
-     "segment_id": 14673478,
-     "name": "Dufferin St",
-     "daily_volume": 50226.0,
-     "year": 2016,
-     "cross_streets": "Dufferin St: Gerry Fitzgerald Dr - Steeles Ave W",
-     "index": 135.2,
-     "estimated_share": 0.0974,
-     "score": 4893.0
-    },
     {
      "segment_id": 443573,
      "name": "Bayview Ave",
      "daily_volume": 51445.0,
      "year": 2026,
      "cross_streets": "Bayview Ave: Lawrence Bayview N Ramp - Arjay Cres",
-     "index": 129.9,
-     "estimated_share": 0.0936,
-     "score": 4814.0
+     "index": 134.0,
+     "estimated_share": 0.0965,
+     "score": 4966.0
+    },
+    {
+     "segment_id": 14673478,
+     "name": "Dufferin St",
+     "daily_volume": 50226.0,
+     "year": 2016,
+     "cross_streets": "Dufferin St: Gerry Fitzgerald Dr - Steeles Ave W",
+     "index": 135.7,
+     "estimated_share": 0.0978,
+     "score": 4910.0
     },
     {
      "segment_id": 30121301,
@@ -988,9 +1017,9 @@
      "daily_volume": 64750.0,
      "year": 2019,
      "cross_streets": "Lake Shore Blvd W to Martin Goodman Trl",
-     "index": 94.3,
-     "estimated_share": 0.068,
-     "score": 4401.0
+     "index": 93.1,
+     "estimated_share": 0.0671,
+     "score": 4343.0
     },
     {
      "segment_id": 20364356,
@@ -998,9 +1027,9 @@
      "daily_volume": 55214.0,
      "year": 2016,
      "cross_streets": "Markham Rd: Select Ave - Steeles Ave E",
-     "index": 107.1,
-     "estimated_share": 0.0772,
-     "score": 4262.0
+     "index": 107.4,
+     "estimated_share": 0.0774,
+     "score": 4271.0
     },
     {
      "segment_id": 14661127,
@@ -1008,9 +1037,9 @@
      "daily_volume": 43391.0,
      "year": 2024,
      "cross_streets": "Bathurst St: Brenthall Ave - Finch Corridor Trl",
-     "index": 133.7,
-     "estimated_share": 0.0964,
-     "score": 4181.0
+     "index": 135.4,
+     "estimated_share": 0.0976,
+     "score": 4234.0
     },
     {
      "segment_id": 1140829,
@@ -1018,9 +1047,9 @@
      "daily_volume": 47289.0,
      "year": 2024,
      "cross_streets": "Avenue Rd: Dupont St - Macpherson Ave",
-     "index": 120.1,
-     "estimated_share": 0.0865,
-     "score": 4092.0
+     "index": 120.4,
+     "estimated_share": 0.0868,
+     "score": 4103.0
     },
     {
      "segment_id": 20061060,
@@ -1028,9 +1057,9 @@
      "daily_volume": 47754.0,
      "year": 2024,
      "cross_streets": "Yonge St: York Mills Rd - William Carson Cres",
-     "index": 112.4,
-     "estimated_share": 0.081,
-     "score": 3866.0
+     "index": 114.2,
+     "estimated_share": 0.0823,
+     "score": 3929.0
     },
     {
      "segment_id": 8985217,
@@ -1038,19 +1067,9 @@
      "daily_volume": 33101.0,
      "year": 2024,
      "cross_streets": "Bathurst St: Lytton Blvd - Hillmount Ave",
-     "index": 156.5,
-     "estimated_share": 0.1128,
-     "score": 3733.0
-    },
-    {
-     "segment_id": 9134281,
-     "name": "Eglinton Ave E",
-     "daily_volume": 39905.0,
-     "year": 2017,
-     "cross_streets": "Eglinton Ave E to Midland Ave",
-     "index": 126.1,
-     "estimated_share": 0.0909,
-     "score": 3626.0
+     "index": 158.5,
+     "estimated_share": 0.1142,
+     "score": 3781.0
     },
     {
      "segment_id": 446233,
@@ -1058,9 +1077,19 @@
      "daily_volume": 54147.0,
      "year": 2021,
      "cross_streets": "Black Creek Dr to Lawrence Ave W",
-     "index": 92.8,
-     "estimated_share": 0.0669,
-     "score": 3622.0
+     "index": 95.3,
+     "estimated_share": 0.0687,
+     "score": 3718.0
+    },
+    {
+     "segment_id": 9134281,
+     "name": "Eglinton Ave E",
+     "daily_volume": 39905.0,
+     "year": 2017,
+     "cross_streets": "Eglinton Ave E to Midland Ave",
+     "index": 126.4,
+     "estimated_share": 0.0911,
+     "score": 3635.0
     },
     {
      "segment_id": 436375,
@@ -1070,7 +1099,7 @@
      "cross_streets": "Bayview Ave: Clearcrest Ave - Steeles Ave E",
      "index": 113.3,
      "estimated_share": 0.0816,
-     "score": 3540.0
+     "score": 3541.0
     },
     {
      "segment_id": 10154475,
@@ -1078,9 +1107,9 @@
      "daily_volume": 44531.0,
      "year": 2024,
      "cross_streets": "Keele St: Tilbury Dr - Wandle Ave",
-     "index": 108.7,
-     "estimated_share": 0.0783,
-     "score": 3487.0
+     "index": 109.6,
+     "estimated_share": 0.079,
+     "score": 3517.0
     },
     {
      "segment_id": 442289,
@@ -1088,9 +1117,9 @@
      "daily_volume": 45648.0,
      "year": 2020,
      "cross_streets": "Lawrence Ave E: Lawrence W / DVP N Ramp - Underhill Dr",
-     "index": 100.4,
-     "estimated_share": 0.0724,
-     "score": 3303.0
+     "index": 100.9,
+     "estimated_share": 0.0727,
+     "score": 3320.0
     },
     {
      "segment_id": 440793,
@@ -1098,9 +1127,9 @@
      "daily_volume": 33400.0,
      "year": 2019,
      "cross_streets": "William R Allen Rd: De Boers Dr - Rimrock Rd",
-     "index": 136.3,
-     "estimated_share": 0.0982,
-     "score": 3280.0
+     "index": 136.2,
+     "estimated_share": 0.0981,
+     "score": 3278.0
     },
     {
      "segment_id": 14663886,
@@ -1108,9 +1137,9 @@
      "daily_volume": 43054.0,
      "year": 2019,
      "cross_streets": "Ellesmere Rd: Mondeo Dr - Gladeside Rd",
-     "index": 105.0,
-     "estimated_share": 0.0756,
-     "score": 3256.0
+     "index": 105.5,
+     "estimated_share": 0.076,
+     "score": 3272.0
     }
    ],
    "busiest": [
@@ -1120,9 +1149,9 @@
      "daily_volume": 64750.0,
      "year": 2019,
      "cross_streets": "Lake Shore Blvd W to Martin Goodman Trl",
-     "index": 94.3,
-     "estimated_share": 0.068,
-     "score": 4401.0
+     "index": 93.1,
+     "estimated_share": 0.0671,
+     "score": 4343.0
     },
     {
      "segment_id": 20364356,
@@ -1130,9 +1159,9 @@
      "daily_volume": 55214.0,
      "year": 2016,
      "cross_streets": "Markham Rd: Select Ave - Steeles Ave E",
-     "index": 107.1,
-     "estimated_share": 0.0772,
-     "score": 4262.0
+     "index": 107.4,
+     "estimated_share": 0.0774,
+     "score": 4271.0
     },
     {
      "segment_id": 446233,
@@ -1140,9 +1169,9 @@
      "daily_volume": 54147.0,
      "year": 2021,
      "cross_streets": "Black Creek Dr to Lawrence Ave W",
-     "index": 92.8,
-     "estimated_share": 0.0669,
-     "score": 3622.0
+     "index": 95.3,
+     "estimated_share": 0.0687,
+     "score": 3718.0
     },
     {
      "segment_id": 443573,
@@ -1150,9 +1179,9 @@
      "daily_volume": 51445.0,
      "year": 2026,
      "cross_streets": "Bayview Ave: Lawrence Bayview N Ramp - Arjay Cres",
-     "index": 129.9,
-     "estimated_share": 0.0936,
-     "score": 4814.0
+     "index": 134.0,
+     "estimated_share": 0.0965,
+     "score": 4966.0
     },
     {
      "segment_id": 14673478,
@@ -1160,9 +1189,9 @@
      "daily_volume": 50226.0,
      "year": 2016,
      "cross_streets": "Dufferin St: Gerry Fitzgerald Dr - Steeles Ave W",
-     "index": 135.2,
-     "estimated_share": 0.0974,
-     "score": 4893.0
+     "index": 135.7,
+     "estimated_share": 0.0978,
+     "score": 4910.0
     },
     {
      "segment_id": 20061060,
@@ -1170,9 +1199,9 @@
      "daily_volume": 47754.0,
      "year": 2024,
      "cross_streets": "Yonge St: York Mills Rd - William Carson Cres",
-     "index": 112.4,
-     "estimated_share": 0.081,
-     "score": 3866.0
+     "index": 114.2,
+     "estimated_share": 0.0823,
+     "score": 3929.0
     },
     {
      "segment_id": 1140829,
@@ -1180,9 +1209,9 @@
      "daily_volume": 47289.0,
      "year": 2024,
      "cross_streets": "Avenue Rd: Dupont St - Macpherson Ave",
-     "index": 120.1,
-     "estimated_share": 0.0865,
-     "score": 4092.0
+     "index": 120.4,
+     "estimated_share": 0.0868,
+     "score": 4103.0
     },
     {
      "segment_id": 442289,
@@ -1190,9 +1219,9 @@
      "daily_volume": 45648.0,
      "year": 2020,
      "cross_streets": "Lawrence Ave E: Lawrence W / DVP N Ramp - Underhill Dr",
-     "index": 100.4,
-     "estimated_share": 0.0724,
-     "score": 3303.0
+     "index": 100.9,
+     "estimated_share": 0.0727,
+     "score": 3320.0
     },
     {
      "segment_id": 10154475,
@@ -1200,9 +1229,9 @@
      "daily_volume": 44531.0,
      "year": 2024,
      "cross_streets": "Keele St: Tilbury Dr - Wandle Ave",
-     "index": 108.7,
-     "estimated_share": 0.0783,
-     "score": 3487.0
+     "index": 109.6,
+     "estimated_share": 0.079,
+     "score": 3517.0
     },
     {
      "segment_id": 103197,
@@ -1210,9 +1239,9 @@
      "daily_volume": 43619.0,
      "year": 2024,
      "cross_streets": "Steeles Ave E: Kelvin Grove Ave - Kennedy Rd",
-     "index": 100.2,
-     "estimated_share": 0.0722,
-     "score": 3148.0
+     "index": 101.2,
+     "estimated_share": 0.0729,
+     "score": 3180.0
     },
     {
      "segment_id": 14661127,
@@ -1220,9 +1249,9 @@
      "daily_volume": 43391.0,
      "year": 2024,
      "cross_streets": "Bathurst St: Brenthall Ave - Finch Corridor Trl",
-     "index": 133.7,
-     "estimated_share": 0.0964,
-     "score": 4181.0
+     "index": 135.4,
+     "estimated_share": 0.0976,
+     "score": 4234.0
     },
     {
      "segment_id": 436375,
@@ -1232,7 +1261,7 @@
      "cross_streets": "Bayview Ave: Clearcrest Ave - Steeles Ave E",
      "index": 113.3,
      "estimated_share": 0.0816,
-     "score": 3540.0
+     "score": 3541.0
     },
     {
      "segment_id": 14663886,
@@ -1240,9 +1269,9 @@
      "daily_volume": 43054.0,
      "year": 2019,
      "cross_streets": "Ellesmere Rd: Mondeo Dr - Gladeside Rd",
-     "index": 105.0,
-     "estimated_share": 0.0756,
-     "score": 3256.0
+     "index": 105.5,
+     "estimated_share": 0.076,
+     "score": 3272.0
     },
     {
      "segment_id": 9134281,
@@ -1250,9 +1279,9 @@
      "daily_volume": 39905.0,
      "year": 2017,
      "cross_streets": "Eglinton Ave E to Midland Ave",
-     "index": 126.1,
-     "estimated_share": 0.0909,
-     "score": 3626.0
+     "index": 126.4,
+     "estimated_share": 0.0911,
+     "score": 3635.0
     },
     {
      "segment_id": 8891,
@@ -1260,23 +1289,32 @@
      "daily_volume": 39766.0,
      "year": 2024,
      "cross_streets": "Weston Rd: Rogers Rd - Porter Ave",
-     "index": 94.8,
-     "estimated_share": 0.0683,
-     "score": 2715.0
+     "index": 95.3,
+     "estimated_share": 0.0687,
+     "score": 2732.0
     }
    ],
    "pattern": {
-    "main_road_segments": 6264,
-    "rank_agreement": 0.95,
-    "top_fifth_that_stays": 0.89,
-    "line": "When the simulation is rerun differently, at least 89% of the brightest fifth stays in the brightest fifth."
+    "main_road_segments": 6311,
+    "rank_agreement": 0.96,
+    "top_fifth_that_stays": 0.9,
+    "line": "When the simulation is rerun differently, at least 90% of the brightest fifth stays in the brightest fifth."
    },
-   "pattern_line": "When the simulation is rerun differently, at least 89% of the brightest fifth stays in the brightest fifth."
+   "pattern_line": "When the simulation is rerun differently, at least 90% of the brightest fifth stays in the brightest fifth.",
+   "calls": {
+    "main_road_segments": 6311,
+    "same_call_with_real_rides": 0.959,
+    "same_call_by_luck": 0.501,
+    "same_call_in_every_rerun": 0.89,
+    "median_index_change_with_real_rides": 1.3,
+    "line": "Above or below the city average: 96% of main road stretches keep that call when drivers go where real rides go, 89% in every rerun."
+   },
+   "calls_line": "Above or below the city average: 96% of main road stretches keep that call when drivers go where real rides go, 89% in every rerun."
   },
   "trades": {
    "city_share": 0.1199,
    "differ_from_busiest": 7,
-   "plain_line": "7 of 15 spots differ from simply picking the busiest roads. When the simulation is rerun differently, 6 of those 7 stay listed.",
+   "plain_line": "7 of 15 spots differ from simply picking the busiest roads. When the simulation is rerun differently, 5 to 6 of those 7 stay listed.",
    "spots": [
     {
      "segment_id": 446233,
@@ -1284,19 +1322,9 @@
      "daily_volume": 54147.0,
      "year": 2021,
      "cross_streets": "Black Creek Dr to Lawrence Ave W",
-     "index": 159.3,
-     "estimated_share": 0.191,
-     "score": 10343.0
-    },
-    {
-     "segment_id": 30121301,
-     "name": "Lake Shore Blvd W",
-     "daily_volume": 64750.0,
-     "year": 2019,
-     "cross_streets": "Lake Shore Blvd W to Martin Goodman Trl",
-     "index": 104.7,
-     "estimated_share": 0.1255,
-     "score": 8126.0
+     "index": 165.2,
+     "estimated_share": 0.1981,
+     "score": 10728.0
     },
     {
      "segment_id": 10154475,
@@ -1304,9 +1332,9 @@
      "daily_volume": 44531.0,
      "year": 2024,
      "cross_streets": "Keele St: Tilbury Dr - Wandle Ave",
-     "index": 151.7,
-     "estimated_share": 0.1819,
-     "score": 8100.0
+     "index": 156.0,
+     "estimated_share": 0.1871,
+     "score": 8330.0
     },
     {
      "segment_id": 20103145,
@@ -1314,9 +1342,9 @@
      "daily_volume": 38166.0,
      "year": 2025,
      "cross_streets": "Weston Rd: Starview Lane - George Mckenzie Crt",
-     "index": 173.2,
-     "estimated_share": 0.2077,
-     "score": 7928.0
+     "index": 178.4,
+     "estimated_share": 0.2139,
+     "score": 8164.0
     },
     {
      "segment_id": 20364356,
@@ -1324,9 +1352,29 @@
      "daily_volume": 55214.0,
      "year": 2016,
      "cross_streets": "Markham Rd: Select Ave - Steeles Ave E",
-     "index": 115.5,
-     "estimated_share": 0.1385,
-     "score": 7649.0
+     "index": 121.5,
+     "estimated_share": 0.1457,
+     "score": 8044.0
+    },
+    {
+     "segment_id": 30121301,
+     "name": "Lake Shore Blvd W",
+     "daily_volume": 64750.0,
+     "year": 2019,
+     "cross_streets": "Lake Shore Blvd W to Martin Goodman Trl",
+     "index": 99.7,
+     "estimated_share": 0.1195,
+     "score": 7740.0
+    },
+    {
+     "segment_id": 14673478,
+     "name": "Dufferin St",
+     "daily_volume": 50226.0,
+     "year": 2016,
+     "cross_streets": "Dufferin St: Gerry Fitzgerald Dr - Steeles Ave W",
+     "index": 124.4,
+     "estimated_share": 0.1492,
+     "score": 7494.0
     },
     {
      "segment_id": 8891,
@@ -1334,9 +1382,9 @@
      "daily_volume": 39766.0,
      "year": 2024,
      "cross_streets": "Weston Rd: Rogers Rd - Porter Ave",
-     "index": 153.8,
-     "estimated_share": 0.1844,
-     "score": 7332.0
+     "index": 156.9,
+     "estimated_share": 0.1881,
+     "score": 7482.0
     },
     {
      "segment_id": 20053109,
@@ -1344,29 +1392,19 @@
      "daily_volume": 36409.0,
      "year": 2026,
      "cross_streets": "Steeles Ave W: Walkway 2 W of Kipling and S of Steeles - Walkway E of Gihon Spring and S of Steeles",
-     "index": 163.2,
-     "estimated_share": 0.1957,
-     "score": 7127.0
+     "index": 167.4,
+     "estimated_share": 0.2008,
+     "score": 7311.0
     },
     {
-     "segment_id": 14673478,
-     "name": "Dufferin St",
-     "daily_volume": 50226.0,
-     "year": 2016,
-     "cross_streets": "Dufferin St: Gerry Fitzgerald Dr - Steeles Ave W",
-     "index": 117.8,
-     "estimated_share": 0.1412,
-     "score": 7092.0
-    },
-    {
-     "segment_id": 8417204,
+     "segment_id": 30106428,
      "name": "Eglinton Ave W",
-     "daily_volume": 39022.0,
-     "year": 2019,
-     "cross_streets": "Eglinton Ave W: Russell Rd - Islington Ave",
-     "index": 150.6,
-     "estimated_share": 0.1806,
-     "score": 7046.0
+     "daily_volume": 36106.0,
+     "year": 2024,
+     "cross_streets": "Eglinton Ave W: Eglinton Ave West Trl - Royal York Rd",
+     "index": 164.8,
+     "estimated_share": 0.1976,
+     "score": 7133.0
     },
     {
      "segment_id": 10133008,
@@ -1374,19 +1412,9 @@
      "daily_volume": 37701.0,
      "year": 2023,
      "cross_streets": "Sheppard Ave W: Keele St - Sentinel Rd",
-     "index": 150.9,
-     "estimated_share": 0.181,
-     "score": 6823.0
-    },
-    {
-     "segment_id": 442289,
-     "name": "Lawrence Ave E",
-     "daily_volume": 45648.0,
-     "year": 2020,
-     "cross_streets": "Lawrence Ave E: Lawrence W / DVP N Ramp - Underhill Dr",
-     "index": 124.4,
-     "estimated_share": 0.1491,
-     "score": 6807.0
+     "index": 157.7,
+     "estimated_share": 0.1891,
+     "score": 7130.0
     },
     {
      "segment_id": 439153,
@@ -1394,9 +1422,19 @@
      "daily_volume": 39248.0,
      "year": 2019,
      "cross_streets": "Steeles Ave W: Irondale Dr - Klondike Dr",
-     "index": 139.3,
-     "estimated_share": 0.167,
-     "score": 6555.0
+     "index": 148.7,
+     "estimated_share": 0.1783,
+     "score": 6998.0
+    },
+    {
+     "segment_id": 442289,
+     "name": "Lawrence Ave E",
+     "daily_volume": 45648.0,
+     "year": 2020,
+     "cross_streets": "Lawrence Ave E: Lawrence W / DVP N Ramp - Underhill Dr",
+     "index": 124.9,
+     "estimated_share": 0.1497,
+     "score": 6834.0
     },
     {
      "segment_id": 907211,
@@ -1404,9 +1442,9 @@
      "daily_volume": 39410.0,
      "year": 2016,
      "cross_streets": "Finch Ave W: Hwy 427 N / Finch Ramp - Finch E / Hwy 427 N Ramp",
-     "index": 137.5,
-     "estimated_share": 0.1648,
-     "score": 6496.0
+     "index": 142.8,
+     "estimated_share": 0.1712,
+     "score": 6747.0
     },
     {
      "segment_id": 14663886,
@@ -1414,19 +1452,19 @@
      "daily_volume": 43054.0,
      "year": 2019,
      "cross_streets": "Ellesmere Rd: Mondeo Dr - Gladeside Rd",
-     "index": 125.4,
-     "estimated_share": 0.1504,
-     "score": 6475.0
+     "index": 126.5,
+     "estimated_share": 0.1517,
+     "score": 6530.0
     },
     {
-     "segment_id": 907960,
-     "name": "Islington Ave",
-     "daily_volume": 30594.0,
-     "year": 2024,
-     "cross_streets": "Islington Ave: Rexdale Blvd - Bergamot Ave",
-     "index": 170.6,
-     "estimated_share": 0.2046,
-     "score": 6259.0
+     "segment_id": 445082,
+     "name": "Jane St",
+     "daily_volume": 30644.0,
+     "year": 2025,
+     "cross_streets": "Jane St: Beverly Hills Dr - Wilson Ave",
+     "index": 177.1,
+     "estimated_share": 0.2124,
+     "score": 6509.0
     }
    ],
    "busiest": [
@@ -1436,9 +1474,9 @@
      "daily_volume": 64750.0,
      "year": 2019,
      "cross_streets": "Lake Shore Blvd W to Martin Goodman Trl",
-     "index": 104.7,
-     "estimated_share": 0.1255,
-     "score": 8126.0
+     "index": 99.7,
+     "estimated_share": 0.1195,
+     "score": 7740.0
     },
     {
      "segment_id": 20364356,
@@ -1446,9 +1484,9 @@
      "daily_volume": 55214.0,
      "year": 2016,
      "cross_streets": "Markham Rd: Select Ave - Steeles Ave E",
-     "index": 115.5,
-     "estimated_share": 0.1385,
-     "score": 7649.0
+     "index": 121.5,
+     "estimated_share": 0.1457,
+     "score": 8044.0
     },
     {
      "segment_id": 446233,
@@ -1456,9 +1494,9 @@
      "daily_volume": 54147.0,
      "year": 2021,
      "cross_streets": "Black Creek Dr to Lawrence Ave W",
-     "index": 159.3,
-     "estimated_share": 0.191,
-     "score": 10343.0
+     "index": 165.2,
+     "estimated_share": 0.1981,
+     "score": 10728.0
     },
     {
      "segment_id": 443573,
@@ -1466,9 +1504,9 @@
      "daily_volume": 51445.0,
      "year": 2026,
      "cross_streets": "Bayview Ave: Lawrence Bayview N Ramp - Arjay Cres",
-     "index": 70.3,
-     "estimated_share": 0.0843,
-     "score": 4337.0
+     "index": 65.5,
+     "estimated_share": 0.0785,
+     "score": 4038.0
     },
     {
      "segment_id": 14673478,
@@ -1476,9 +1514,9 @@
      "daily_volume": 50226.0,
      "year": 2016,
      "cross_streets": "Dufferin St: Gerry Fitzgerald Dr - Steeles Ave W",
-     "index": 117.8,
-     "estimated_share": 0.1412,
-     "score": 7092.0
+     "index": 124.4,
+     "estimated_share": 0.1492,
+     "score": 7494.0
     },
     {
      "segment_id": 20061060,
@@ -1486,9 +1524,9 @@
      "daily_volume": 47754.0,
      "year": 2024,
      "cross_streets": "Yonge St: York Mills Rd - William Carson Cres",
-     "index": 72.2,
-     "estimated_share": 0.0865,
-     "score": 4132.0
+     "index": 69.3,
+     "estimated_share": 0.0831,
+     "score": 3969.0
     },
     {
      "segment_id": 1140829,
@@ -1496,9 +1534,9 @@
      "daily_volume": 47289.0,
      "year": 2024,
      "cross_streets": "Avenue Rd: Dupont St - Macpherson Ave",
-     "index": 51.8,
-     "estimated_share": 0.0621,
-     "score": 2939.0
+     "index": 48.8,
+     "estimated_share": 0.0586,
+     "score": 2770.0
     },
     {
      "segment_id": 442289,
@@ -1506,9 +1544,9 @@
      "daily_volume": 45648.0,
      "year": 2020,
      "cross_streets": "Lawrence Ave E: Lawrence W / DVP N Ramp - Underhill Dr",
-     "index": 124.4,
-     "estimated_share": 0.1491,
-     "score": 6807.0
+     "index": 124.9,
+     "estimated_share": 0.1497,
+     "score": 6834.0
     },
     {
      "segment_id": 10154475,
@@ -1516,9 +1554,9 @@
      "daily_volume": 44531.0,
      "year": 2024,
      "cross_streets": "Keele St: Tilbury Dr - Wandle Ave",
-     "index": 151.7,
-     "estimated_share": 0.1819,
-     "score": 8100.0
+     "index": 156.0,
+     "estimated_share": 0.1871,
+     "score": 8330.0
     },
     {
      "segment_id": 103197,
@@ -1526,9 +1564,9 @@
      "daily_volume": 43619.0,
      "year": 2024,
      "cross_streets": "Steeles Ave E: Kelvin Grove Ave - Kennedy Rd",
-     "index": 104.9,
-     "estimated_share": 0.1258,
-     "score": 5488.0
+     "index": 108.8,
+     "estimated_share": 0.1305,
+     "score": 5692.0
     },
     {
      "segment_id": 14661127,
@@ -1536,9 +1574,9 @@
      "daily_volume": 43391.0,
      "year": 2024,
      "cross_streets": "Bathurst St: Brenthall Ave - Finch Corridor Trl",
-     "index": 119.2,
-     "estimated_share": 0.1429,
-     "score": 6200.0
+     "index": 119.5,
+     "estimated_share": 0.1433,
+     "score": 6218.0
     },
     {
      "segment_id": 436375,
@@ -1546,9 +1584,9 @@
      "daily_volume": 43371.0,
      "year": 2016,
      "cross_streets": "Bayview Ave: Clearcrest Ave - Steeles Ave E",
-     "index": 78.2,
-     "estimated_share": 0.0938,
-     "score": 4066.0
+     "index": 78.1,
+     "estimated_share": 0.0937,
+     "score": 4063.0
     },
     {
      "segment_id": 14663886,
@@ -1556,9 +1594,9 @@
      "daily_volume": 43054.0,
      "year": 2019,
      "cross_streets": "Ellesmere Rd: Mondeo Dr - Gladeside Rd",
-     "index": 125.4,
-     "estimated_share": 0.1504,
-     "score": 6475.0
+     "index": 126.5,
+     "estimated_share": 0.1517,
+     "score": 6530.0
     },
     {
      "segment_id": 9134281,
@@ -1566,9 +1604,9 @@
      "daily_volume": 39905.0,
      "year": 2017,
      "cross_streets": "Eglinton Ave E to Midland Ave",
-     "index": 126.5,
-     "estimated_share": 0.1516,
-     "score": 6051.0
+     "index": 128.2,
+     "estimated_share": 0.1537,
+     "score": 6134.0
     },
     {
      "segment_id": 8891,
@@ -1576,23 +1614,32 @@
      "daily_volume": 39766.0,
      "year": 2024,
      "cross_streets": "Weston Rd: Rogers Rd - Porter Ave",
-     "index": 153.8,
-     "estimated_share": 0.1844,
-     "score": 7332.0
+     "index": 156.9,
+     "estimated_share": 0.1881,
+     "score": 7482.0
     }
    ],
    "pattern": {
-    "main_road_segments": 6264,
-    "rank_agreement": 0.97,
-    "top_fifth_that_stays": 0.88,
-    "line": "When the simulation is rerun differently, at least 88% of the brightest fifth stays in the brightest fifth."
+    "main_road_segments": 6311,
+    "rank_agreement": 0.98,
+    "top_fifth_that_stays": 0.89,
+    "line": "When the simulation is rerun differently, at least 89% of the brightest fifth stays in the brightest fifth."
    },
-   "pattern_line": "When the simulation is rerun differently, at least 88% of the brightest fifth stays in the brightest fifth."
+   "pattern_line": "When the simulation is rerun differently, at least 89% of the brightest fifth stays in the brightest fifth.",
+   "calls": {
+    "main_road_segments": 6311,
+    "same_call_with_real_rides": 0.951,
+    "same_call_by_luck": 0.513,
+    "same_call_in_every_rerun": 0.886,
+    "median_index_change_with_real_rides": 3.2,
+    "line": "Above or below the city average: 95% of main road stretches keep that call when drivers go where real rides go, 89% in every rerun."
+   },
+   "calls_line": "Above or below the city average: 95% of main road stretches keep that call when drivers go where real rides go, 89% in every rerun."
   },
   "sales": {
    "city_share": 0.2393,
-   "differ_from_busiest": 4,
-   "plain_line": "4 of 15 spots differ from simply picking the busiest roads. When the simulation is rerun differently, 1 to 3 of those 4 stay listed.",
+   "differ_from_busiest": 5,
+   "plain_line": "5 of 15 spots differ from simply picking the busiest roads. When the simulation is rerun differently, 3 of those 5 stay listed.",
    "spots": [
     {
      "segment_id": 30121301,
@@ -1600,9 +1647,9 @@
      "daily_volume": 64750.0,
      "year": 2019,
      "cross_streets": "Lake Shore Blvd W to Martin Goodman Trl",
-     "index": 99.9,
-     "estimated_share": 0.2392,
-     "score": 15486.0
+     "index": 99.1,
+     "estimated_share": 0.2373,
+     "score": 15362.0
     },
     {
      "segment_id": 20364356,
@@ -1610,9 +1657,9 @@
      "daily_volume": 55214.0,
      "year": 2016,
      "cross_streets": "Markham Rd: Select Ave - Steeles Ave E",
-     "index": 112.5,
-     "estimated_share": 0.2693,
-     "score": 14868.0
+     "index": 114.3,
+     "estimated_share": 0.2734,
+     "score": 15098.0
     },
     {
      "segment_id": 446233,
@@ -1620,9 +1667,9 @@
      "daily_volume": 54147.0,
      "year": 2021,
      "cross_streets": "Black Creek Dr to Lawrence Ave W",
-     "index": 108.7,
-     "estimated_share": 0.2601,
-     "score": 14085.0
+     "index": 109.9,
+     "estimated_share": 0.263,
+     "score": 14241.0
     },
     {
      "segment_id": 14673478,
@@ -1630,9 +1677,9 @@
      "daily_volume": 50226.0,
      "year": 2016,
      "cross_streets": "Dufferin St: Gerry Fitzgerald Dr - Steeles Ave W",
-     "index": 106.3,
-     "estimated_share": 0.2544,
-     "score": 12778.0
+     "index": 108.2,
+     "estimated_share": 0.2589,
+     "score": 13006.0
     },
     {
      "segment_id": 14663886,
@@ -1640,9 +1687,9 @@
      "daily_volume": 43054.0,
      "year": 2019,
      "cross_streets": "Ellesmere Rd: Mondeo Dr - Gladeside Rd",
-     "index": 122.0,
-     "estimated_share": 0.2919,
-     "score": 12569.0
+     "index": 122.7,
+     "estimated_share": 0.2937,
+     "score": 12644.0
     },
     {
      "segment_id": 442289,
@@ -1650,29 +1697,9 @@
      "daily_volume": 45648.0,
      "year": 2020,
      "cross_streets": "Lawrence Ave E: Lawrence W / DVP N Ramp - Underhill Dr",
-     "index": 114.3,
-     "estimated_share": 0.2734,
-     "score": 12482.0
-    },
-    {
-     "segment_id": 10154475,
-     "name": "Keele St",
-     "daily_volume": 44531.0,
-     "year": 2024,
-     "cross_streets": "Keele St: Tilbury Dr - Wandle Ave",
-     "index": 111.1,
-     "estimated_share": 0.266,
-     "score": 11844.0
-    },
-    {
-     "segment_id": 9134281,
-     "name": "Eglinton Ave E",
-     "daily_volume": 39905.0,
-     "year": 2017,
-     "cross_streets": "Eglinton Ave E to Midland Ave",
-     "index": 122.1,
-     "estimated_share": 0.2922,
-     "score": 11660.0
+     "index": 114.6,
+     "estimated_share": 0.2743,
+     "score": 12521.0
     },
     {
      "segment_id": 103197,
@@ -1680,19 +1707,29 @@
      "daily_volume": 43619.0,
      "year": 2024,
      "cross_streets": "Steeles Ave E: Kelvin Grove Ave - Kennedy Rd",
-     "index": 110.8,
-     "estimated_share": 0.2652,
-     "score": 11566.0
+     "index": 113.3,
+     "estimated_share": 0.2711,
+     "score": 11826.0
     },
     {
-     "segment_id": 14661127,
-     "name": "Bathurst St",
-     "daily_volume": 43391.0,
+     "segment_id": 10154475,
+     "name": "Keele St",
+     "daily_volume": 44531.0,
      "year": 2024,
-     "cross_streets": "Bathurst St: Brenthall Ave - Finch Corridor Trl",
-     "index": 110.1,
-     "estimated_share": 0.2635,
-     "score": 11431.0
+     "cross_streets": "Keele St: Tilbury Dr - Wandle Ave",
+     "index": 110.8,
+     "estimated_share": 0.2652,
+     "score": 11810.0
+    },
+    {
+     "segment_id": 9134281,
+     "name": "Eglinton Ave E",
+     "daily_volume": 39905.0,
+     "year": 2017,
+     "cross_streets": "Eglinton Ave E to Midland Ave",
+     "index": 123.5,
+     "estimated_share": 0.2955,
+     "score": 11790.0
     },
     {
      "segment_id": 60040776,
@@ -1700,151 +1737,9 @@
      "daily_volume": 39350.0,
      "year": 2026,
      "cross_streets": "Lawrence Ave E: Canlish Rd - Kennedy Rd",
-     "index": 120.4,
-     "estimated_share": 0.2881,
-     "score": 11336.0
-    },
-    {
-     "segment_id": 30124419,
-     "name": "Markham Rd",
-     "daily_volume": 38884.0,
-     "year": 2026,
-     "cross_streets": "Markham Rd: Roman Abraham Blvd - Ellesmere Rd",
-     "index": 118.5,
-     "estimated_share": 0.2835,
-     "score": 11024.0
-    },
-    {
-     "segment_id": 443573,
-     "name": "Bayview Ave",
-     "daily_volume": 51445.0,
-     "year": 2026,
-     "cross_streets": "Bayview Ave: Lawrence Bayview N Ramp - Arjay Cres",
-     "index": 88.0,
-     "estimated_share": 0.2106,
-     "score": 10835.0
-    },
-    {
-     "segment_id": 2809783,
-     "name": "Kennedy Rd",
-     "daily_volume": 37832.0,
-     "year": 2026,
-     "cross_streets": "Kennedy Rd: Hwy 401 Collectors W / Kennedy Rd Ramp - Kennedy Rd S / Hwy 401 Collectors W Ramp",
-     "index": 118.6,
-     "estimated_share": 0.2838,
-     "score": 10736.0
-    },
-    {
-     "segment_id": 20050431,
-     "name": "Kennedy Rd",
-     "daily_volume": 36954.0,
-     "year": 2016,
-     "cross_streets": "Kennedy Rd: Walkway S of Steeles and W of Kennedy - Steeles Ave E",
-     "index": 121.3,
-     "estimated_share": 0.2903,
-     "score": 10728.0
-    }
-   ],
-   "busiest": [
-    {
-     "segment_id": 30121301,
-     "name": "Lake Shore Blvd W",
-     "daily_volume": 64750.0,
-     "year": 2019,
-     "cross_streets": "Lake Shore Blvd W to Martin Goodman Trl",
-     "index": 99.9,
-     "estimated_share": 0.2392,
-     "score": 15486.0
-    },
-    {
-     "segment_id": 20364356,
-     "name": "Markham Rd",
-     "daily_volume": 55214.0,
-     "year": 2016,
-     "cross_streets": "Markham Rd: Select Ave - Steeles Ave E",
-     "index": 112.5,
-     "estimated_share": 0.2693,
-     "score": 14868.0
-    },
-    {
-     "segment_id": 446233,
-     "name": "Black Creek Dr",
-     "daily_volume": 54147.0,
-     "year": 2021,
-     "cross_streets": "Black Creek Dr to Lawrence Ave W",
-     "index": 108.7,
-     "estimated_share": 0.2601,
-     "score": 14085.0
-    },
-    {
-     "segment_id": 443573,
-     "name": "Bayview Ave",
-     "daily_volume": 51445.0,
-     "year": 2026,
-     "cross_streets": "Bayview Ave: Lawrence Bayview N Ramp - Arjay Cres",
-     "index": 88.0,
-     "estimated_share": 0.2106,
-     "score": 10835.0
-    },
-    {
-     "segment_id": 14673478,
-     "name": "Dufferin St",
-     "daily_volume": 50226.0,
-     "year": 2016,
-     "cross_streets": "Dufferin St: Gerry Fitzgerald Dr - Steeles Ave W",
-     "index": 106.3,
-     "estimated_share": 0.2544,
-     "score": 12778.0
-    },
-    {
-     "segment_id": 20061060,
-     "name": "Yonge St",
-     "daily_volume": 47754.0,
-     "year": 2024,
-     "cross_streets": "Yonge St: York Mills Rd - William Carson Cres",
-     "index": 91.8,
-     "estimated_share": 0.2196,
-     "score": 10486.0
-    },
-    {
-     "segment_id": 1140829,
-     "name": "Avenue Rd",
-     "daily_volume": 47289.0,
-     "year": 2024,
-     "cross_streets": "Avenue Rd: Dupont St - Macpherson Ave",
-     "index": 80.9,
-     "estimated_share": 0.1936,
-     "score": 9154.0
-    },
-    {
-     "segment_id": 442289,
-     "name": "Lawrence Ave E",
-     "daily_volume": 45648.0,
-     "year": 2020,
-     "cross_streets": "Lawrence Ave E: Lawrence W / DVP N Ramp - Underhill Dr",
-     "index": 114.3,
-     "estimated_share": 0.2734,
-     "score": 12482.0
-    },
-    {
-     "segment_id": 10154475,
-     "name": "Keele St",
-     "daily_volume": 44531.0,
-     "year": 2024,
-     "cross_streets": "Keele St: Tilbury Dr - Wandle Ave",
-     "index": 111.1,
-     "estimated_share": 0.266,
-     "score": 11844.0
-    },
-    {
-     "segment_id": 103197,
-     "name": "Steeles Ave E",
-     "daily_volume": 43619.0,
-     "year": 2024,
-     "cross_streets": "Steeles Ave E: Kelvin Grove Ave - Kennedy Rd",
-     "index": 110.8,
-     "estimated_share": 0.2652,
-     "score": 11566.0
+     "index": 122.0,
+     "estimated_share": 0.2919,
+     "score": 11488.0
     },
     {
      "segment_id": 14661127,
@@ -1853,212 +1748,48 @@
      "year": 2024,
      "cross_streets": "Bathurst St: Brenthall Ave - Finch Corridor Trl",
      "index": 110.1,
-     "estimated_share": 0.2635,
-     "score": 11431.0
+     "estimated_share": 0.2636,
+     "score": 11436.0
     },
     {
-     "segment_id": 436375,
-     "name": "Bayview Ave",
-     "daily_volume": 43371.0,
-     "year": 2016,
-     "cross_streets": "Bayview Ave: Clearcrest Ave - Steeles Ave E",
-     "index": 94.4,
-     "estimated_share": 0.2259,
-     "score": 9797.0
-    },
-    {
-     "segment_id": 14663886,
-     "name": "Ellesmere Rd",
-     "daily_volume": 43054.0,
-     "year": 2019,
-     "cross_streets": "Ellesmere Rd: Mondeo Dr - Gladeside Rd",
-     "index": 122.0,
-     "estimated_share": 0.2919,
-     "score": 12569.0
-    },
-    {
-     "segment_id": 9134281,
-     "name": "Eglinton Ave E",
-     "daily_volume": 39905.0,
-     "year": 2017,
-     "cross_streets": "Eglinton Ave E to Midland Ave",
-     "index": 122.1,
-     "estimated_share": 0.2922,
-     "score": 11660.0
-    },
-    {
-     "segment_id": 8891,
-     "name": "Weston Rd",
-     "daily_volume": 39766.0,
-     "year": 2024,
-     "cross_streets": "Weston Rd: Rogers Rd - Porter Ave",
-     "index": 107.2,
-     "estimated_share": 0.2565,
-     "score": 10201.0
-    }
-   ],
-   "pattern": {
-    "main_road_segments": 6264,
-    "rank_agreement": 0.95,
-    "top_fifth_that_stays": 0.93,
-    "line": "When the simulation is rerun differently, at least 93% of the brightest fifth stays in the brightest fifth."
-   },
-   "pattern_line": "When the simulation is rerun differently, at least 93% of the brightest fifth stays in the brightest fifth."
-  },
-  "seniors": {
-   "city_share": 0.1655,
-   "differ_from_busiest": 3,
-   "plain_line": "Nearly the same as just picking the busiest roads (3 of 15 differ): the audience estimate adds little for this group. When the simulation is rerun differently, 2 of those 3 stay listed.",
-   "spots": [
-    {
-     "segment_id": 436375,
-     "name": "Bayview Ave",
-     "daily_volume": 43371.0,
-     "year": 2016,
-     "cross_streets": "Bayview Ave: Clearcrest Ave - Steeles Ave E",
-     "index": 143.5,
-     "estimated_share": 0.2374,
-     "score": 10297.0
-    },
-    {
-     "segment_id": 443573,
-     "name": "Bayview Ave",
-     "daily_volume": 51445.0,
-     "year": 2026,
-     "cross_streets": "Bayview Ave: Lawrence Bayview N Ramp - Arjay Cres",
-     "index": 119.2,
-     "estimated_share": 0.1973,
-     "score": 10148.0
-    },
-    {
-     "segment_id": 20364356,
+     "segment_id": 30124419,
      "name": "Markham Rd",
-     "daily_volume": 55214.0,
-     "year": 2016,
-     "cross_streets": "Markham Rd: Select Ave - Steeles Ave E",
-     "index": 105.8,
-     "estimated_share": 0.1751,
-     "score": 9670.0
-    },
-    {
-     "segment_id": 30121301,
-     "name": "Lake Shore Blvd W",
-     "daily_volume": 64750.0,
-     "year": 2019,
-     "cross_streets": "Lake Shore Blvd W to Martin Goodman Trl",
-     "index": 89.7,
-     "estimated_share": 0.1485,
-     "score": 9615.0
-    },
-    {
-     "segment_id": 14673478,
-     "name": "Dufferin St",
-     "daily_volume": 50226.0,
-     "year": 2016,
-     "cross_streets": "Dufferin St: Gerry Fitzgerald Dr - Steeles Ave W",
-     "index": 111.0,
-     "estimated_share": 0.1837,
-     "score": 9226.0
-    },
-    {
-     "segment_id": 1140829,
-     "name": "Avenue Rd",
-     "daily_volume": 47289.0,
-     "year": 2024,
-     "cross_streets": "Avenue Rd: Dupont St - Macpherson Ave",
-     "index": 116.4,
-     "estimated_share": 0.1926,
-     "score": 9106.0
-    },
-    {
-     "segment_id": 103197,
-     "name": "Steeles Ave E",
-     "daily_volume": 43619.0,
-     "year": 2024,
-     "cross_streets": "Steeles Ave E: Kelvin Grove Ave - Kennedy Rd",
-     "index": 117.8,
-     "estimated_share": 0.195,
-     "score": 8505.0
-    },
-    {
-     "segment_id": 446233,
-     "name": "Black Creek Dr",
-     "daily_volume": 54147.0,
-     "year": 2021,
-     "cross_streets": "Black Creek Dr to Lawrence Ave W",
-     "index": 93.0,
-     "estimated_share": 0.1539,
-     "score": 8332.0
-    },
-    {
-     "segment_id": 20061060,
-     "name": "Yonge St",
-     "daily_volume": 47754.0,
-     "year": 2024,
-     "cross_streets": "Yonge St: York Mills Rd - William Carson Cres",
-     "index": 104.6,
-     "estimated_share": 0.1732,
-     "score": 8270.0
-    },
-    {
-     "segment_id": 20050549,
-     "name": "Warden Ave",
-     "daily_volume": 33629.0,
-     "year": 2016,
-     "cross_streets": "Warden Ave: Walkway S of Steeles and E of Warden - Steeles Ave E",
-     "index": 147.6,
-     "estimated_share": 0.2442,
-     "score": 8213.0
-    },
-    {
-     "segment_id": 14661127,
-     "name": "Bathurst St",
-     "daily_volume": 43391.0,
-     "year": 2024,
-     "cross_streets": "Bathurst St: Brenthall Ave - Finch Corridor Trl",
-     "index": 111.2,
-     "estimated_share": 0.184,
-     "score": 7983.0
-    },
-    {
-     "segment_id": 909674,
-     "name": "Eglinton Ave W",
-     "daily_volume": 37877.0,
+     "daily_volume": 38884.0,
      "year": 2026,
-     "cross_streets": "Eglinton Ave W: Widdicombe Hill Blvd - Martin Grove Rd",
-     "index": 127.0,
-     "estimated_share": 0.2102,
-     "score": 7961.0
+     "cross_streets": "Markham Rd: Roman Abraham Blvd - Ellesmere Rd",
+     "index": 119.2,
+     "estimated_share": 0.2853,
+     "score": 11094.0
     },
     {
-     "segment_id": 30055589,
-     "name": "Eglinton Ave W",
-     "daily_volume": 38788.0,
-     "year": 2024,
-     "cross_streets": "Eglinton Ave W: Emmett Ave - Humber River Recreational Trl",
-     "index": 123.0,
-     "estimated_share": 0.2035,
-     "score": 7892.0
+     "segment_id": 20050431,
+     "name": "Kennedy Rd",
+     "daily_volume": 36954.0,
+     "year": 2016,
+     "cross_streets": "Kennedy Rd: Walkway S of Steeles and W of Kennedy - Steeles Ave E",
+     "index": 122.8,
+     "estimated_share": 0.2939,
+     "score": 10862.0
     },
     {
-     "segment_id": 442289,
-     "name": "Lawrence Ave E",
-     "daily_volume": 45648.0,
-     "year": 2020,
-     "cross_streets": "Lawrence Ave E: Lawrence W / DVP N Ramp - Underhill Dr",
-     "index": 102.7,
-     "estimated_share": 0.1699,
-     "score": 7754.0
+     "segment_id": 2809783,
+     "name": "Kennedy Rd",
+     "daily_volume": 37832.0,
+     "year": 2026,
+     "cross_streets": "Kennedy Rd: Hwy 401 Collectors W / Kennedy Rd Ramp - Kennedy Rd S / Hwy 401 Collectors W Ramp",
+     "index": 119.8,
+     "estimated_share": 0.2867,
+     "score": 10847.0
     },
     {
-     "segment_id": 10154475,
-     "name": "Keele St",
-     "daily_volume": 44531.0,
-     "year": 2024,
-     "cross_streets": "Keele St: Tilbury Dr - Wandle Ave",
-     "index": 98.2,
-     "estimated_share": 0.1625,
-     "score": 7234.0
+     "segment_id": 439153,
+     "name": "Steeles Ave W",
+     "daily_volume": 39248.0,
+     "year": 2019,
+     "cross_streets": "Steeles Ave W: Irondale Dr - Klondike Dr",
+     "index": 113.0,
+     "estimated_share": 0.2705,
+     "score": 10616.0
     }
    ],
    "busiest": [
@@ -2068,9 +1799,9 @@
      "daily_volume": 64750.0,
      "year": 2019,
      "cross_streets": "Lake Shore Blvd W to Martin Goodman Trl",
-     "index": 89.7,
-     "estimated_share": 0.1485,
-     "score": 9615.0
+     "index": 99.1,
+     "estimated_share": 0.2373,
+     "score": 15362.0
     },
     {
      "segment_id": 20364356,
@@ -2078,9 +1809,9 @@
      "daily_volume": 55214.0,
      "year": 2016,
      "cross_streets": "Markham Rd: Select Ave - Steeles Ave E",
-     "index": 105.8,
-     "estimated_share": 0.1751,
-     "score": 9670.0
+     "index": 114.3,
+     "estimated_share": 0.2734,
+     "score": 15098.0
     },
     {
      "segment_id": 446233,
@@ -2088,9 +1819,9 @@
      "daily_volume": 54147.0,
      "year": 2021,
      "cross_streets": "Black Creek Dr to Lawrence Ave W",
-     "index": 93.0,
-     "estimated_share": 0.1539,
-     "score": 8332.0
+     "index": 109.9,
+     "estimated_share": 0.263,
+     "score": 14241.0
     },
     {
      "segment_id": 443573,
@@ -2098,9 +1829,9 @@
      "daily_volume": 51445.0,
      "year": 2026,
      "cross_streets": "Bayview Ave: Lawrence Bayview N Ramp - Arjay Cres",
-     "index": 119.2,
-     "estimated_share": 0.1973,
-     "score": 10148.0
+     "index": 85.4,
+     "estimated_share": 0.2043,
+     "score": 10510.0
     },
     {
      "segment_id": 14673478,
@@ -2108,9 +1839,9 @@
      "daily_volume": 50226.0,
      "year": 2016,
      "cross_streets": "Dufferin St: Gerry Fitzgerald Dr - Steeles Ave W",
-     "index": 111.0,
-     "estimated_share": 0.1837,
-     "score": 9226.0
+     "index": 108.2,
+     "estimated_share": 0.2589,
+     "score": 13006.0
     },
     {
      "segment_id": 20061060,
@@ -2118,9 +1849,9 @@
      "daily_volume": 47754.0,
      "year": 2024,
      "cross_streets": "Yonge St: York Mills Rd - William Carson Cres",
-     "index": 104.6,
-     "estimated_share": 0.1732,
-     "score": 8270.0
+     "index": 89.4,
+     "estimated_share": 0.214,
+     "score": 10219.0
     },
     {
      "segment_id": 1140829,
@@ -2128,9 +1859,9 @@
      "daily_volume": 47289.0,
      "year": 2024,
      "cross_streets": "Avenue Rd: Dupont St - Macpherson Ave",
-     "index": 116.4,
-     "estimated_share": 0.1926,
-     "score": 9106.0
+     "index": 79.7,
+     "estimated_share": 0.1908,
+     "score": 9021.0
     },
     {
      "segment_id": 442289,
@@ -2138,9 +1869,9 @@
      "daily_volume": 45648.0,
      "year": 2020,
      "cross_streets": "Lawrence Ave E: Lawrence W / DVP N Ramp - Underhill Dr",
-     "index": 102.7,
-     "estimated_share": 0.1699,
-     "score": 7754.0
+     "index": 114.6,
+     "estimated_share": 0.2743,
+     "score": 12521.0
     },
     {
      "segment_id": 10154475,
@@ -2148,9 +1879,9 @@
      "daily_volume": 44531.0,
      "year": 2024,
      "cross_streets": "Keele St: Tilbury Dr - Wandle Ave",
-     "index": 98.2,
-     "estimated_share": 0.1625,
-     "score": 7234.0
+     "index": 110.8,
+     "estimated_share": 0.2652,
+     "score": 11810.0
     },
     {
      "segment_id": 103197,
@@ -2158,9 +1889,9 @@
      "daily_volume": 43619.0,
      "year": 2024,
      "cross_streets": "Steeles Ave E: Kelvin Grove Ave - Kennedy Rd",
-     "index": 117.8,
-     "estimated_share": 0.195,
-     "score": 8505.0
+     "index": 113.3,
+     "estimated_share": 0.2711,
+     "score": 11826.0
     },
     {
      "segment_id": 14661127,
@@ -2168,9 +1899,9 @@
      "daily_volume": 43391.0,
      "year": 2024,
      "cross_streets": "Bathurst St: Brenthall Ave - Finch Corridor Trl",
-     "index": 111.2,
-     "estimated_share": 0.184,
-     "score": 7983.0
+     "index": 110.1,
+     "estimated_share": 0.2636,
+     "score": 11436.0
     },
     {
      "segment_id": 436375,
@@ -2178,9 +1909,9 @@
      "daily_volume": 43371.0,
      "year": 2016,
      "cross_streets": "Bayview Ave: Clearcrest Ave - Steeles Ave E",
-     "index": 143.5,
-     "estimated_share": 0.2374,
-     "score": 10297.0
+     "index": 94.2,
+     "estimated_share": 0.2253,
+     "score": 9773.0
     },
     {
      "segment_id": 14663886,
@@ -2188,9 +1919,9 @@
      "daily_volume": 43054.0,
      "year": 2019,
      "cross_streets": "Ellesmere Rd: Mondeo Dr - Gladeside Rd",
-     "index": 99.8,
-     "estimated_share": 0.1651,
-     "score": 7109.0
+     "index": 122.7,
+     "estimated_share": 0.2937,
+     "score": 12644.0
     },
     {
      "segment_id": 9134281,
@@ -2198,9 +1929,334 @@
      "daily_volume": 39905.0,
      "year": 2017,
      "cross_streets": "Eglinton Ave E to Midland Ave",
-     "index": 98.4,
-     "estimated_share": 0.1628,
-     "score": 6498.0
+     "index": 123.5,
+     "estimated_share": 0.2955,
+     "score": 11790.0
+    },
+    {
+     "segment_id": 8891,
+     "name": "Weston Rd",
+     "daily_volume": 39766.0,
+     "year": 2024,
+     "cross_streets": "Weston Rd: Rogers Rd - Porter Ave",
+     "index": 107.6,
+     "estimated_share": 0.2575,
+     "score": 10239.0
+    }
+   ],
+   "pattern": {
+    "main_road_segments": 6311,
+    "rank_agreement": 0.96,
+    "top_fifth_that_stays": 0.92,
+    "line": "When the simulation is rerun differently, at least 92% of the brightest fifth stays in the brightest fifth."
+   },
+   "pattern_line": "When the simulation is rerun differently, at least 92% of the brightest fifth stays in the brightest fifth.",
+   "calls": {
+    "main_road_segments": 6311,
+    "same_call_with_real_rides": 0.936,
+    "same_call_by_luck": 0.499,
+    "same_call_in_every_rerun": 0.854,
+    "median_index_change_with_real_rides": 1.1,
+    "line": "Above or below the city average: 94% of main road stretches keep that call when drivers go where real rides go, 85% in every rerun."
+   },
+   "calls_line": "Above or below the city average: 94% of main road stretches keep that call when drivers go where real rides go, 85% in every rerun."
+  },
+  "seniors": {
+   "city_share": 0.1655,
+   "differ_from_busiest": 5,
+   "plain_line": "5 of 15 spots differ from simply picking the busiest roads. When the simulation is rerun differently, 3 to 4 of those 5 stay listed.",
+   "spots": [
+    {
+     "segment_id": 443573,
+     "name": "Bayview Ave",
+     "daily_volume": 51445.0,
+     "year": 2026,
+     "cross_streets": "Bayview Ave: Lawrence Bayview N Ramp - Arjay Cres",
+     "index": 119.4,
+     "estimated_share": 0.1976,
+     "score": 10168.0
+    },
+    {
+     "segment_id": 436375,
+     "name": "Bayview Ave",
+     "daily_volume": 43371.0,
+     "year": 2016,
+     "cross_streets": "Bayview Ave: Clearcrest Ave - Steeles Ave E",
+     "index": 141.6,
+     "estimated_share": 0.2343,
+     "score": 10161.0
+    },
+    {
+     "segment_id": 20364356,
+     "name": "Markham Rd",
+     "daily_volume": 55214.0,
+     "year": 2016,
+     "cross_streets": "Markham Rd: Select Ave - Steeles Ave E",
+     "index": 108.9,
+     "estimated_share": 0.1802,
+     "score": 9949.0
+    },
+    {
+     "segment_id": 30121301,
+     "name": "Lake Shore Blvd W",
+     "daily_volume": 64750.0,
+     "year": 2019,
+     "cross_streets": "Lake Shore Blvd W to Martin Goodman Trl",
+     "index": 89.1,
+     "estimated_share": 0.1474,
+     "score": 9542.0
+    },
+    {
+     "segment_id": 1140829,
+     "name": "Avenue Rd",
+     "daily_volume": 47289.0,
+     "year": 2024,
+     "cross_streets": "Avenue Rd: Dupont St - Macpherson Ave",
+     "index": 119.9,
+     "estimated_share": 0.1984,
+     "score": 9381.0
+    },
+    {
+     "segment_id": 14673478,
+     "name": "Dufferin St",
+     "daily_volume": 50226.0,
+     "year": 2016,
+     "cross_streets": "Dufferin St: Gerry Fitzgerald Dr - Steeles Ave W",
+     "index": 110.8,
+     "estimated_share": 0.1834,
+     "score": 9209.0
+    },
+    {
+     "segment_id": 103197,
+     "name": "Steeles Ave E",
+     "daily_volume": 43619.0,
+     "year": 2024,
+     "cross_streets": "Steeles Ave E: Kelvin Grove Ave - Kennedy Rd",
+     "index": 123.0,
+     "estimated_share": 0.2035,
+     "score": 8875.0
+    },
+    {
+     "segment_id": 446523,
+     "name": "Black Creek Dr",
+     "daily_volume": 54144.0,
+     "year": 2021,
+     "cross_streets": "Black Creek Dr: Trethewey Dr - Lawrence Ave W",
+     "index": 93.8,
+     "estimated_share": 0.1552,
+     "score": 8403.0
+    },
+    {
+     "segment_id": 20050549,
+     "name": "Warden Ave",
+     "daily_volume": 33629.0,
+     "year": 2016,
+     "cross_streets": "Warden Ave: Walkway S of Steeles and E of Warden - Steeles Ave E",
+     "index": 150.1,
+     "estimated_share": 0.2485,
+     "score": 8355.0
+    },
+    {
+     "segment_id": 20061060,
+     "name": "Yonge St",
+     "daily_volume": 47754.0,
+     "year": 2024,
+     "cross_streets": "Yonge St: York Mills Rd - William Carson Cres",
+     "index": 104.5,
+     "estimated_share": 0.1729,
+     "score": 8256.0
+    },
+    {
+     "segment_id": 14661127,
+     "name": "Bathurst St",
+     "daily_volume": 43391.0,
+     "year": 2024,
+     "cross_streets": "Bathurst St: Brenthall Ave - Finch Corridor Trl",
+     "index": 111.6,
+     "estimated_share": 0.1847,
+     "score": 8014.0
+    },
+    {
+     "segment_id": 909674,
+     "name": "Eglinton Ave W",
+     "daily_volume": 37877.0,
+     "year": 2026,
+     "cross_streets": "Eglinton Ave W: Widdicombe Hill Blvd - Martin Grove Rd",
+     "index": 126.9,
+     "estimated_share": 0.21,
+     "score": 7956.0
+    },
+    {
+     "segment_id": 442289,
+     "name": "Lawrence Ave E",
+     "daily_volume": 45648.0,
+     "year": 2020,
+     "cross_streets": "Lawrence Ave E: Lawrence W / DVP N Ramp - Underhill Dr",
+     "index": 104.7,
+     "estimated_share": 0.1733,
+     "score": 7912.0
+    },
+    {
+     "segment_id": 30055589,
+     "name": "Eglinton Ave W",
+     "daily_volume": 38788.0,
+     "year": 2024,
+     "cross_streets": "Eglinton Ave W: Emmett Ave - Humber River Recreational Trl",
+     "index": 121.4,
+     "estimated_share": 0.2009,
+     "score": 7793.0
+    },
+    {
+     "segment_id": 20050431,
+     "name": "Kennedy Rd",
+     "daily_volume": 36954.0,
+     "year": 2016,
+     "cross_streets": "Kennedy Rd: Walkway S of Steeles and W of Kennedy - Steeles Ave E",
+     "index": 118.8,
+     "estimated_share": 0.1966,
+     "score": 7264.0
+    }
+   ],
+   "busiest": [
+    {
+     "segment_id": 30121301,
+     "name": "Lake Shore Blvd W",
+     "daily_volume": 64750.0,
+     "year": 2019,
+     "cross_streets": "Lake Shore Blvd W to Martin Goodman Trl",
+     "index": 89.1,
+     "estimated_share": 0.1474,
+     "score": 9542.0
+    },
+    {
+     "segment_id": 20364356,
+     "name": "Markham Rd",
+     "daily_volume": 55214.0,
+     "year": 2016,
+     "cross_streets": "Markham Rd: Select Ave - Steeles Ave E",
+     "index": 108.9,
+     "estimated_share": 0.1802,
+     "score": 9949.0
+    },
+    {
+     "segment_id": 446233,
+     "name": "Black Creek Dr",
+     "daily_volume": 54147.0,
+     "year": 2021,
+     "cross_streets": "Black Creek Dr to Lawrence Ave W",
+     "index": 93.4,
+     "estimated_share": 0.1545,
+     "score": 8365.0
+    },
+    {
+     "segment_id": 443573,
+     "name": "Bayview Ave",
+     "daily_volume": 51445.0,
+     "year": 2026,
+     "cross_streets": "Bayview Ave: Lawrence Bayview N Ramp - Arjay Cres",
+     "index": 119.4,
+     "estimated_share": 0.1976,
+     "score": 10168.0
+    },
+    {
+     "segment_id": 14673478,
+     "name": "Dufferin St",
+     "daily_volume": 50226.0,
+     "year": 2016,
+     "cross_streets": "Dufferin St: Gerry Fitzgerald Dr - Steeles Ave W",
+     "index": 110.8,
+     "estimated_share": 0.1834,
+     "score": 9209.0
+    },
+    {
+     "segment_id": 20061060,
+     "name": "Yonge St",
+     "daily_volume": 47754.0,
+     "year": 2024,
+     "cross_streets": "Yonge St: York Mills Rd - William Carson Cres",
+     "index": 104.5,
+     "estimated_share": 0.1729,
+     "score": 8256.0
+    },
+    {
+     "segment_id": 1140829,
+     "name": "Avenue Rd",
+     "daily_volume": 47289.0,
+     "year": 2024,
+     "cross_streets": "Avenue Rd: Dupont St - Macpherson Ave",
+     "index": 119.9,
+     "estimated_share": 0.1984,
+     "score": 9381.0
+    },
+    {
+     "segment_id": 442289,
+     "name": "Lawrence Ave E",
+     "daily_volume": 45648.0,
+     "year": 2020,
+     "cross_streets": "Lawrence Ave E: Lawrence W / DVP N Ramp - Underhill Dr",
+     "index": 104.7,
+     "estimated_share": 0.1733,
+     "score": 7912.0
+    },
+    {
+     "segment_id": 10154475,
+     "name": "Keele St",
+     "daily_volume": 44531.0,
+     "year": 2024,
+     "cross_streets": "Keele St: Tilbury Dr - Wandle Ave",
+     "index": 97.5,
+     "estimated_share": 0.1613,
+     "score": 7182.0
+    },
+    {
+     "segment_id": 103197,
+     "name": "Steeles Ave E",
+     "daily_volume": 43619.0,
+     "year": 2024,
+     "cross_streets": "Steeles Ave E: Kelvin Grove Ave - Kennedy Rd",
+     "index": 123.0,
+     "estimated_share": 0.2035,
+     "score": 8875.0
+    },
+    {
+     "segment_id": 14661127,
+     "name": "Bathurst St",
+     "daily_volume": 43391.0,
+     "year": 2024,
+     "cross_streets": "Bathurst St: Brenthall Ave - Finch Corridor Trl",
+     "index": 111.6,
+     "estimated_share": 0.1847,
+     "score": 8014.0
+    },
+    {
+     "segment_id": 436375,
+     "name": "Bayview Ave",
+     "daily_volume": 43371.0,
+     "year": 2016,
+     "cross_streets": "Bayview Ave: Clearcrest Ave - Steeles Ave E",
+     "index": 141.6,
+     "estimated_share": 0.2343,
+     "score": 10161.0
+    },
+    {
+     "segment_id": 14663886,
+     "name": "Ellesmere Rd",
+     "daily_volume": 43054.0,
+     "year": 2019,
+     "cross_streets": "Ellesmere Rd: Mondeo Dr - Gladeside Rd",
+     "index": 100.3,
+     "estimated_share": 0.166,
+     "score": 7149.0
+    },
+    {
+     "segment_id": 9134281,
+     "name": "Eglinton Ave E",
+     "daily_volume": 39905.0,
+     "year": 2017,
+     "cross_streets": "Eglinton Ave E to Midland Ave",
+     "index": 98.6,
+     "estimated_share": 0.1632,
+     "score": 6511.0
     },
     {
      "segment_id": 8891,
@@ -2209,130 +2265,139 @@
      "year": 2024,
      "cross_streets": "Weston Rd: Rogers Rd - Porter Ave",
      "index": 92.9,
-     "estimated_share": 0.1537,
-     "score": 6112.0
+     "estimated_share": 0.1538,
+     "score": 6116.0
     }
    ],
    "pattern": {
-    "main_road_segments": 6264,
-    "rank_agreement": 0.93,
-    "top_fifth_that_stays": 0.87,
-    "line": "When the simulation is rerun differently, at least 87% of the brightest fifth stays in the brightest fifth."
+    "main_road_segments": 6311,
+    "rank_agreement": 0.94,
+    "top_fifth_that_stays": 0.88,
+    "line": "When the simulation is rerun differently, at least 88% of the brightest fifth stays in the brightest fifth."
    },
-   "pattern_line": "When the simulation is rerun differently, at least 87% of the brightest fifth stays in the brightest fifth."
+   "pattern_line": "When the simulation is rerun differently, at least 88% of the brightest fifth stays in the brightest fifth.",
+   "calls": {
+    "main_road_segments": 6311,
+    "same_call_with_real_rides": 0.937,
+    "same_call_by_luck": 0.5,
+    "same_call_in_every_rerun": 0.84,
+    "median_index_change_with_real_rides": 1.3,
+    "line": "Above or below the city average: 94% of main road stretches keep that call when drivers go where real rides go, 84% in every rerun."
+   },
+   "calls_line": "Above or below the city average: 94% of main road stretches keep that call when drivers go where real rides go, 84% in every rerun."
   }
  },
  "stability": {
   "students": {
    "varied_routes": {
-    "median_index_change": 0.67,
-    "p90_index_change": 2.84,
-    "median_index_distance_from_100": 7.1,
-    "spots_surviving": 11,
-    "audience_only_spots_surviving": 1
+    "median_index_change": 0.55,
+    "p90_index_change": 2.34,
+    "median_index_distance_from_100": 8.0,
+    "spots_surviving": 12,
+    "audience_only_spots_surviving": 2
    },
    "new_starts": {
-    "median_index_change": 1.36,
-    "p90_index_change": 4.3,
-    "median_index_distance_from_100": 6.89,
+    "median_index_change": 1.43,
+    "p90_index_change": 4.46,
+    "median_index_distance_from_100": 7.68,
     "spots_surviving": 13,
-    "audience_only_spots_surviving": 1
+    "audience_only_spots_surviving": 2
    }
   },
   "tech": {
    "varied_routes": {
-    "median_index_change": 1.06,
-    "p90_index_change": 4.21,
-    "median_index_distance_from_100": 12.6,
-    "spots_surviving": 13,
-    "audience_only_spots_surviving": 3
+    "median_index_change": 0.91,
+    "p90_index_change": 3.81,
+    "median_index_distance_from_100": 13.27,
+    "spots_surviving": 12,
+    "audience_only_spots_surviving": 2
    },
    "new_starts": {
-    "median_index_change": 1.97,
-    "p90_index_change": 6.57,
-    "median_index_distance_from_100": 12.8,
-    "spots_surviving": 9,
-    "audience_only_spots_surviving": 0
+    "median_index_change": 2.06,
+    "p90_index_change": 6.31,
+    "median_index_distance_from_100": 13.31,
+    "spots_surviving": 10,
+    "audience_only_spots_surviving": 1
    }
   },
   "finance": {
    "varied_routes": {
-    "median_index_change": 0.73,
-    "p90_index_change": 2.96,
-    "median_index_distance_from_100": 10.19,
-    "spots_surviving": 15,
+    "median_index_change": 0.62,
+    "p90_index_change": 2.69,
+    "median_index_distance_from_100": 10.86,
+    "spots_surviving": 14,
     "audience_only_spots_surviving": 4
    },
    "new_starts": {
-    "median_index_change": 1.64,
-    "p90_index_change": 5.25,
-    "median_index_distance_from_100": 10.19,
-    "spots_surviving": 11,
-    "audience_only_spots_surviving": 3
+    "median_index_change": 1.62,
+    "p90_index_change": 5.08,
+    "median_index_distance_from_100": 10.88,
+    "spots_surviving": 13,
+    "audience_only_spots_surviving": 4
    }
   },
   "health": {
    "varied_routes": {
-    "median_index_change": 0.97,
-    "p90_index_change": 3.85,
-    "median_index_distance_from_100": 7.98,
-    "spots_surviving": 14,
+    "median_index_change": 0.86,
+    "p90_index_change": 3.2,
+    "median_index_distance_from_100": 9.02,
+    "spots_surviving": 13,
     "audience_only_spots_surviving": 1
    },
    "new_starts": {
-    "median_index_change": 1.92,
-    "p90_index_change": 6.16,
-    "median_index_distance_from_100": 7.92,
-    "spots_surviving": 13,
-    "audience_only_spots_surviving": 1
+    "median_index_change": 1.84,
+    "p90_index_change": 6.27,
+    "median_index_distance_from_100": 8.78,
+    "spots_surviving": 14,
+    "audience_only_spots_surviving": 2
    }
   },
   "trades": {
    "varied_routes": {
-    "median_index_change": 1.54,
-    "p90_index_change": 6.89,
-    "median_index_distance_from_100": 21.51,
-    "spots_surviving": 14,
-    "audience_only_spots_surviving": 6
+    "median_index_change": 1.27,
+    "p90_index_change": 6.63,
+    "median_index_distance_from_100": 22.95,
+    "spots_surviving": 12,
+    "audience_only_spots_surviving": 5
    },
    "new_starts": {
-    "median_index_change": 3.31,
-    "p90_index_change": 11.17,
-    "median_index_distance_from_100": 21.65,
+    "median_index_change": 3.24,
+    "p90_index_change": 11.25,
+    "median_index_distance_from_100": 22.95,
     "spots_surviving": 13,
     "audience_only_spots_surviving": 6
    }
   },
   "sales": {
    "varied_routes": {
-    "median_index_change": 0.59,
-    "p90_index_change": 2.41,
-    "median_index_distance_from_100": 7.59,
-    "spots_surviving": 14,
+    "median_index_change": 0.51,
+    "p90_index_change": 2.19,
+    "median_index_distance_from_100": 8.73,
+    "spots_surviving": 13,
     "audience_only_spots_surviving": 3
    },
    "new_starts": {
-    "median_index_change": 1.32,
-    "p90_index_change": 4.68,
-    "median_index_distance_from_100": 7.58,
-    "spots_surviving": 12,
-    "audience_only_spots_surviving": 1
+    "median_index_change": 1.36,
+    "p90_index_change": 4.48,
+    "median_index_distance_from_100": 8.72,
+    "spots_surviving": 13,
+    "audience_only_spots_surviving": 3
    }
   },
   "seniors": {
    "varied_routes": {
-    "median_index_change": 0.81,
-    "p90_index_change": 3.27,
-    "median_index_distance_from_100": 5.92,
-    "spots_surviving": 13,
-    "audience_only_spots_surviving": 2
+    "median_index_change": 0.71,
+    "p90_index_change": 3.02,
+    "median_index_distance_from_100": 6.86,
+    "spots_surviving": 14,
+    "audience_only_spots_surviving": 4
    },
    "new_starts": {
-    "median_index_change": 1.8,
-    "p90_index_change": 6.7,
-    "median_index_distance_from_100": 5.8,
+    "median_index_change": 1.89,
+    "p90_index_change": 6.76,
+    "median_index_distance_from_100": 6.77,
     "spots_surviving": 12,
-    "audience_only_spots_surviving": 2
+    "audience_only_spots_surviving": 3
    }
   }
  }

@@ -2,7 +2,7 @@
 
 The page is static, so everything it can ever show has to be prepared here.
 Three files: map.json (streets and counts, loaded first), who.json ("who drives
-here", loaded after) and page.json (headline and the two ranked lists).
+here", loaded after) and page.json (headline, ranked lists and shading).
 """
 
 import json
@@ -165,7 +165,9 @@ def who_data(table, audience):
                 names.append(name)
             top.append([names.index(name), round(100 * share)])
         index = [round(record[f"{g}_index"]) for g in GROUPS]
-        rows[str(record["row"])] = [index, top]
+        # 1 where "above" or "below" average survives the checks in audience.py.
+        holds = [int(record[f"{g}_holds"]) for g in GROUPS]
+        rows[str(record["row"])] = [index, top, holds]
     return {"groups": GROUPS, "hoods": names, "rows": rows}
 
 
@@ -222,12 +224,15 @@ def shading(table, audience, report):
     for group in GROUPS:
         ranks = merged[f"{group}_index"].rank(method="first", pct=True).to_numpy()
         fifth = np.minimum((ranks * 5 - 1e-9).astype(int), 4)
-        shares = pd.Series(part[fifth == 4]).value_counts(normalize=True)
+        holds = merged[f"{group}_holds"].to_numpy(dtype=bool)
+        shares = pd.Series(part[(fifth == 4) & holds]).value_counts(normalize=True)
         groups[group] = {
-            "fifth": "".join(map(str, fifth)),
+            # "x" marks a road whose side of the average is too close to call.
+            "fifth": "".join(str(f) if h else "x" for f, h in zip(fifth, holds)),
             "part": shares.index[0],
             "percent": round(100 * shares.iloc[0]),
-            "pattern": report["groups"][group].get("pattern_line", ""),
+            "pattern": report["groups"][group]["pattern_line"],
+            "calls": report["groups"][group]["calls_line"],
         }
     return {"rows": merged.row.tolist(), "groups": groups}
 
@@ -244,16 +249,47 @@ def next_list(table):
 
 
 def comparison(report):
-    """How the AI did against the simple neighbour rule, in the report's own numbers."""
+    """The locked test: the AI against the simple rules, in the report's own numbers."""
     trial = report["trial"]
     picks = trial["458_picks"]
-    low = picks["model_lead_95"]["neighbour_rule"][0]
+    rules = ["neighbour_rule", "counts_only_rule"]
     return {
         "model": round(100 * picks["model"]),
-        "rule": round(100 * picks["neighbour_rule"]),
+        "neighbour": round(100 * picks["neighbour_rule"]),
+        "counts": round(100 * picks["counts_only_rule"]),
         "random": round(100 * trial["random"]),
-        "drew": low <= 0,  # the rule fixed before testing: a win needs the range above zero
+        # The rule fixed before testing: a win needs the whole 95% range above zero.
+        "drew": [rule for rule in rules if picks["model_lead_95"][rule][0] <= 0],
+        # Opened a second time after a data bug, so the first result is shown too.
+        "first": round(100 * report["locked_quarter_openings"]["first"]["458_picks"]["model"]),
     }
+
+
+def gains_and_limits(report):
+    """What intersection counts add where no street was counted, and the best anyone could do."""
+    recounts = report["ceiling"]["city_recounts_within_6_months"]["Local"]
+    return {
+        # The report's own words: the no-AI rule did better here, and it must say so.
+        "area": report["no_street_counts_nearby"]["sentence"],
+        "over_again": round(100 * recounts["over_again"]),
+    }
+
+
+def intersections(table):
+    """{row: [about how many a day, year]} for stretches with no usable street count.
+
+    These are estimates made from a count of the intersection, so they are rounded
+    to two figures and the page never calls them a street count.
+    """
+    over = pd.read_parquet(config.PROCESSED / "overload.parquet")
+    merged = table[["row", "segment_id", "status"]].merge(over, on="segment_id", suffixes=("", "_o"))
+    keep = merged.status.isin(["check_first", "not_counted"]) & merged.intersection_volume.notna()
+    found = {}
+    for record in merged[keep].itertuples():
+        volume = record.intersection_volume
+        step = 10 ** max(1, len(str(int(volume))) - 2)
+        found[str(record.row)] = [int(round(volume / step) * step), int(record.intersection_year)]
+    return found
 
 
 def headline(report):
@@ -266,7 +302,7 @@ def headline(report):
     short = (f"1 in {round(counted / over)} counted stretches of local street carries more "
              "traffic than the city's own guideline")
     exact = (f"{over:,} of {counted:,} stretches counted since 2022 carried more than 2,500 "
-             f"vehicles a day. They are on {facts['street_names']:,} streets.")
+             f"vehicles a day. They are on {facts['street_names']:,} street names.")
     return short, exact
 
 
@@ -288,11 +324,14 @@ def page_data(table, audience, audience_report, report):
         "headline": headline(report)[0],
         "details": headline(report)[1],
         "downloaded": downloaded_on(),
+        "trips": json.loads((config.REPORTS / "trips.json").read_text())["line"],
         "compared": comparison(report),
+        **gains_and_limits(report),
         "next": next_list(table),
         "beside": rows(report["next_to_an_over_count"]),
         "no_number": rows(report["high_chance_but_no_count_within_500_m"]),
         "unusable": unusable_counts(table),
+        "intersection": intersections(table),
         "odd": {str(row_of[c["segment_id"]]): c["odd"] for c in report["facts"]["odd_cases"]},
         "recent_year": RECENT_YEAR,
         "spots": spot_lists(table, audience_report),

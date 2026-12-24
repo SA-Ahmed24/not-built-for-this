@@ -1,6 +1,6 @@
 # Learn this project from zero
 
-Follow the data: roads → routes → trips → audience → model → ranges and chances → tests. The small examples use made-up round numbers. Real results are marked **Real** and come from `reports/`.
+Follow the data: roads → routes → trips → audience → intersection counts → model → ranges and chances → tests. The small examples use made-up round numbers. Real results are marked **Real** and come from `reports/`.
 
 ## 1. The road network as a graph
 
@@ -24,12 +24,13 @@ Follow the data: roads → routes → trips → audience → model → ranges an
 ## 3. The gravity model: who drives where
 
 **What.** A place with more jobs pulls more trips. A farther place pulls fewer. The pull is `jobs × e^(−0.08 × minutes)`.
-**Why.** We have no real trip data, so we need a reasonable rule.
-**Example.** A neighbourhood has 100 drivers. 20 work outside the city. The other 80 choose between A (1,000 jobs, 10 min) and B (2,000 jobs, 20 min). Weights: A = 1000 × 0.449 = 449, B = 2000 × 0.202 = 404. So 42 go to A and 38 to B.
-**Real.** 573,723 one-way car trips a day, average 17.6 minutes without traffic. The 0.08, the 20% and the 35% inbound share are assumptions, not data.
-**Look at.** `gravity_trips` in `src/notbuilt/simulate.py`.
-**How good is it?** **Real:** rank agreement with counts is 0.76 across all roads (1 is perfect), but only 0.21 among local streets. Much of the 0.76 is simply that big roads are busy.
-**Interview.** *Did you validate it?* "Yes, against real counts. It orders road types well and streets of one type poorly, so it is one input, not the answer."
+**Why.** No file says where each driver goes, so we need a reasonable rule, then check it.
+**Example.** A neighbourhood has 100 drivers and, by its census figure, 20 work outside the city. The other 80 choose between A (1,000 jobs, 10 min) and B (2,000 jobs, 20 min). With decay 0.16: A = 1000 × 0.202 = 202, B = 2000 × 0.041 = 82. So 57 go to A and 23 to B.
+**Real.** 573,723 one-way car trips a day, average 15 minutes without traffic. The decay is 0.16 in the city and 0.08 for trips that cross its edge. The 35% inbound share is an assumption.
+**Check.** By destination ward, overlap with real weekday morning ride-hail trips went from 56% to 74%, on wards that did not set the trip distance, though we had seen their scores (`reports/trips.json`).
+**Look at.** `gravity_trips` in `src/notbuilt/simulate.py`, `overlap` in `src/notbuilt/validate_trips.py`.
+**Also.** Rank agreement with street counts is 0.76 across all roads (1 is perfect), but only 0.21 among local streets.
+**Interview.** *Did you validate it?* "Against real rides by ward, and against counts. It is weak among local streets, so it is one input, not the answer."
 
 ## 4. The audience index
 
@@ -37,80 +38,122 @@ Follow the data: roads → routes → trips → audience → model → ranges an
 **Why.** An advertiser wants to know if a group is more common on one road than usual.
 **Example.** A road gets 250 cars from each of four neighbourhoods where trades workers are 20%, 16%, 12% and 8%. Mix = 14%. If the city share is 12%, the index is 117.
 **Trust rule.** A road needs at least 500 simulated trips and about 3 neighbourhoods' worth of mix. "Effective number" = (total)² ÷ (sum of squares). Here it is 4.
+**Above or below.** The page only calls a road above or below average where the call is the same in every rerun, including one where trips follow real ride flows.
+**Real.** 94% to 98% of main road calls survive that ride swap, and 84% to 89% survive every version. This is agreement between our versions, not accuracy.
 **Ranking.** "Most of them" = real counted volume × estimated share. It often looks like a list of the busiest roads, and the page says so.
-**Look at.** `audience_index` in `src/notbuilt/audience.py`.
+**Look at.** `audience_index` and `check_calls` in `src/notbuilt/audience.py`.
 **Interview.** *Do you know who is in the cars?* "No. It assumes people from one neighbourhood travel alike. It is an estimate about areas, never about people."
 
-## 5. Boosted decision trees
+## 5. Intersection counts
+
+**What.** At a corner the city writes down each car by the side it came from and how it turned. A street's traffic there is cars entering by its side plus cars leaving by it.
+**Why.** Many streets never had a counter laid across them, but their corner was counted.
+**Example.** Look at the east side. A driver from the north is heading south, so their **left** turn leaves by the **east**. Leaving east: 30 left turns from the north, 20 right turns from the south, 200 straight from the west = 250. Entering from the east: 250. Total 500 cars in an 8 hour count. If a full day were 1.6 times that (a made-up factor), the estimate is 800.
+**Care.** It is "an estimate from the city's intersection count", never a street count.
+**A mistake worth remembering.** Our matching of streets to sides went wrong where roads meet diagonally. Faircroft Blvd, a local street, showed about 37,600 vehicles a day: that was Kingston Rd. The code ran, the tests passed, and the scores looked fine. An independent check that rebuilt the matching found it (see `board/`). Now any intersection with an unclear side is dropped.
+**Look at.** `streets_by_side`, `LEAVES_BY`, `cars_by_side` and `daily_factors` in `src/notbuilt/intersections.py`.
+**Interview.** *Why scale it?* "The count covers 8 or 14 hours. We learn the factor from streets that have both kinds of count, without the locked ones."
+
+## 6. Boosted decision trees
 
 **What.** A decision tree asks yes/no questions and gives a number. Boosting builds many small trees, each correcting the error left by the ones before.
-**Why.** It handles mixed inputs (road type, location, nearby counts) without much preparation.
+**Why.** It handles mixed inputs (road type, location, counts) without much preparation.
 **Example.** Three streets carry 100, 200 and 600. Start by guessing 300 for all. Errors: −200, −100, +300. A tree asks "touches a main road?" The first two say no (average error −150), the third yes (+300). Add half of that: guesses become 225, 225, 450. Repeat.
-**In our code.** 200 trees, at most 16 leaves each, each adding 5% of its correction. The model predicts the logarithm of volume, so "twice too high" and "twice too low" count the same.
-**Two uses.** `model.py` estimates volume from road facts. `overload.py` adds what nearby counts say (`add_nearby`), and that one drives the page.
-**Look at.** `fit` in `src/notbuilt/model.py`, `predict_chance` in `src/notbuilt/overload.py`.
-**Interview.** *Why not a neural network?* "It is a small table of about 14,000 counted roads. Boosted trees are a strong, simple choice for that."
+**In our code.** Two sets of 200 trees, at most 16 leaves each, each adding 5% of its correction: one aims at the average and one at the middle value. Their answers are averaged. They predict the logarithm of volume, so "twice too high" and "twice too low" count the same.
+**Inputs.** Road facts, simulated flows, nearby street counts and intersection counts. A road's own street count is hidden while it is tested.
+**Real.** On 3,492 locked roads the middle error was 25%, and 86% were within a factor of 2.
+**Look at.** `fit`, `add_evidence` and `estimate` in `src/notbuilt/model.py`.
+**Interview.** *Why not a neural network?* "It is a small table of about 14,000 counted roads. Boosted trees are a strong, simple choice. A bigger model did not move the hit rate on our tuning streets."
 
-## 6. Why random test splits flatter a model
+## 7. Why random test splits flatter a model
 
 **What.** To test a model, hide some counts and see how well it guesses them.
 **Why it can cheat.** Two blocks of one street carry nearly the same cars.
 **Example.** Block 1 of Oak St has 900 a day, block 2 has 920. If block 1 is in training and block 2 in the test, the model can copy the neighbour and look brilliant on a street nobody has ever counted.
-**Fix for "a new area".** `make_folds` hides whole 3 km squares and removes every street name in them from training.
-**But.** In real use, many uncounted blocks do have a counted neighbour. So `overload.py` also tests with single segments hidden, ignores counts within 40 m (maybe the other side of the same road), and weights the test streets so their distance to a count looks like the uncounted streets'.
-**Real.** Volume model, hidden squares: middle error 37%, against 40% for guessing the typical count of the road type. Chance model, hidden squares: 24 of its top 100 were over, against 14 for a long-street rule and about 7 at random.
-**Look at.** `make_folds` in `model.py`, `match_weights` in `overload.py`.
-**Interview.** *What is leakage?* "The test answer sneaking into training. Here it sneaks in through neighbouring blocks."
+**Fix for "a new area".** `area_folds` hides whole 3 km squares and removes every street name in them from training. Intersection counts stay visible, because in real use we have them there.
+**But.** Many real uncounted blocks do have a counted neighbour. So we also test with single roads hidden, ignore counts within 40 m (maybe the other side of the same road), and weight the test streets to look like the uncounted ones.
+**Real.** Where there are no street counts nearby, intersection counts lift the model from 23 to 61 of its top 100. Just reading those counts, with no AI, finds 71. The simple rule did better here, though its lead could be small. This was measured on the streets used to build the method. Random picks find about 7.
+**Look at.** `area_folds` and `TWIN_M` in `model.py`, `match_weights` in `exam.py`.
+**Interview.** *What is leakage?* "The test answer sneaking into training. Here it can sneak in through neighbouring blocks."
 
-## 7. Conformal ranges
+## 8. A locked test, and why tuning scores flatter
+
+**What.** A quarter of counted roads, drawn at random once, is set aside. Nothing is learned, chosen or tuned on it. When the method is final it is scored.
+**Why.** Every time you pick the better of two recipes on the same streets, some of what you pick is luck.
+**Example.** Five recipes are really all 60% good. On your tuning streets they happen to score 55, 58, 61, 64 and 70. You keep the 70. On new streets it goes back to about 60.
+**Real.** At 458 picks the model scored 65% on the tuning folds (`trial_folds`) and 62% on the locked quarter (`trial`). We report the 62.
+**Twice, not once.** After the diagonal-intersection bug we scored the locked streets again: 60% the first time, 62% the second. Both are in `locked_quarter_openings`. The reason was a data bug, not tuning.
+**Keep them locked.** The streets are listed by id in `locked_streets.txt`. Drawing by row number would have unlocked some after a new download.
+**Look at.** `locked_quarter` in `src/notbuilt/exam.py`.
+**Interview.** *Why not tune a bit more now?* "Then the locked streets would become tuning streets and the 62 would stop being honest."
+
+## 9. Conformal ranges
 
 **What.** Turn past errors on unseen roads into a range around a new estimate.
 **Why.** One number hides how unsure we are.
 **Example.** Nine past misses, as "times too high or low": 1.1, 1.2, 1.3, 1.4, 1.5, 1.7, 1.9, 2.2, 3.0. For 80% coverage take number ⌈(9+1) × 0.8⌉ = 8, which is 2.2. An estimate of 1,000 gets the range 455 to 2,200.
-**Real.** Target 80%, actual 82.6%. Local streets need a factor of 2.61, which is wide.
+**Real.** Target 80%, actual 78.5% on the locked roads.
 **Look at.** `range_factors` in `src/notbuilt/model.py`. The page does not show these ranges.
 **Interview.** *What does conformal guarantee?* "About 80% coverage on average, if new roads are like the ones tested. Uncounted roads may not be."
 
-## 8. Chances and calibration
+## 10. Chances and calibration
 
-**What.** Chance over = share of past misses big enough to push this estimate over the guideline.
+**What.** Chance over = share of past misses big enough to push this estimate over the guideline. Misses come from streets of the same class with the same kind of evidence.
 **Example.** Estimate 1,250, guideline 2,500. It would need to be more than double. If 1 in 10 past streets carried more than double their estimate, the chance is 10%.
-**Calibration** asks: when the model says 60%, is it about 60%?
-**Real.** Above 50%, it said 60% and 61% happened (120 test streets). Between 20% and 30%, it said 24% and 24% happened. **But** it depends on distance: more than 500 m from a count on the same street, high chances said 31% and only 20% happened. Some uncounted streets therefore get no number.
-**Look at.** `chance_over` and `said_and_happened` in `src/notbuilt/overload.py`.
+**Calibration** asks: when the model says 40%, is it about 40%?
+**Real (locked).** Between 35% and 50% it said 42% and 42% happened (73 streets). Between 50% and 65% it said 57% and 41% happened (35 streets). Above 65% it said 77% and 91% happened (22 streets). Small groups swing.
+**Look at.** `chance_over` and `chances` in `overload.py`, `said_and_happened` in `exam.py`.
 **Interview.** *Can a model rank well and be badly calibrated?* "Yes. Ranking is about order. Calibration is about whether the numbers are true."
 
-## 9. Hit rate
+## 11. Hit rate
 
 **What.** Of the streets a plan picks, the share that really are over.
 **Why.** The city can only count so many streets, so the top of the list is what matters.
 **Example.** You pick 4 streets and 2 are over: hit rate 50%.
-**Real.** At 458 picks (as many Local and Collector stretches as were last counted in 2025): model 56%, neighbour rule 53%, random 7%. At 1,114 picks: 43% and 42%. These are test results on counted streets, not a promise about uncounted ones.
-**Look at.** `hit_rate` in `src/notbuilt/overload.py`.
-**Interview.** *Why not accuracy?* "Only about 7% are over, so saying 'never over' is right about 93% of the time and useless."
+**Real (locked).** At the share of streets that matches 458 picks (as many as were last counted in 2025): model 62%, without intersection counts 58%, intersection-then-neighbour rule 52%, neighbour rule 49%, random 6%.
+**Look at.** `hit_rate` in `src/notbuilt/exam.py`.
+**Interview.** *Why not accuracy?* "Few streets are over. Calling every street 'within' is right about 94% of the time and finds nothing."
 
-## 10. Why a draw is a real result
+## 12. A noise ceiling
 
-**What.** The model led the rule by about 3 points. Redrawing the test 500 times, by street name, the 95% range of that lead ran from −4.5 to +9.5 points. It includes zero.
+**What.** The best score the data itself allows.
+**Why.** Traffic changes and counts are short. If the city disagrees with itself, no model can agree with it every time.
+**Example.** 100 streets are found over. Counted again, 77 are still over. A perfect list, marked by the second count, would score 77, not 100.
+**Real.** Local streets recounted within six months: 93% of pairs agree within a factor of 2, and a street found over is over again 77% of the time (53 such cases).
+**Look at.** `recount_agreement` in `src/notbuilt/exam.py`.
+**Interview.** *So could you reach 90%?* "Not honestly for this list, when the city's own recount repeats only 77% of the time."
+
+## 13. Two judges that disagree
+
+**What.** To set how fast trips fade with distance, we asked two sources.
+**Why it matters.** Picking the source that gives the prettier score is a way to fool yourself.
+**Example.** One friend says a trip takes 20 minutes, another says 10. If neither measured what you need, taking the middle and saying so is better than quoting the one you like.
+**Real.** Census commute times point to a decay of about 0.08. Real ride trips point to 0.24, but rides are short hops, not commutes. We took the middle, 0.16. The cost: our in-city trips now average 20 minutes, while census drivers report about 26.
+**Look at.** `DECAY_PER_MINUTE` in `simulate.py`, `census_driver_minutes` in `validate_trips.py`.
+**Interview.** *Is 74% accuracy?* "No. It is overlap with one kind of trip. Nobody has true data on who drives each road."
+
+## 14. Why a draw is a real result
+
+**What.** At 458 picks the model led the neighbour rule by 13 points. Redrawing the test 500 times, by street name, the 95% range of that lead ran from −2 to +26 points. It includes zero.
 **Why it matters.** The rule for winning was written down before looking: the range had to stay above zero. It did not.
-**Example.** Two coins' worth of luck: 56 heads and 53 heads out of 100 do not show one coin is better.
-**So why use the model at all?** It gives a chance for uncounted local and collector streets, including those with no counted neighbour (though some are too uncertain to quote), and near counts those chances match what happened. It does not find more over streets.
-**Look at.** `compare` in `src/notbuilt/overload.py`.
-**Interview.** *So the AI was a waste?* "For ranking, a simple rule does as well. We learned that because we tested against it."
+**Example.** With only a few dozen picks, one or two lucky streets move the score by several points.
+**So why use the model at all?** It gives a chance for uncounted local and collector streets (some are too uncertain to quote), and its daily estimates are better than without intersection counts. It has not been shown to find more over streets than simple rules.
+**Look at.** `compare` in `src/notbuilt/exam.py`.
+**Interview.** *So the AI was a waste?* "For ranking, we cannot show it beats a simple rule. We know that because we tested against one."
 
 ## Explain it in 60 seconds
 
-"Every Uber I took to the airport used the same roads, and I wondered what traffic does to quieter streets. Toronto has a guideline: a local street should carry under 2,500 vehicles a day. I directed a team of AI agents to compare that with the city's own counts. Of 1,453 local street stretches counted since 2022, 108 were over. Most road stretches have no usable count, so we built a model to suggest which to count next. We tested it against a rule with no AI, check next to streets already over, and it was a draw: 56% against 53%. We also simulated commutes to estimate who drives the main roads, which is only an estimate. The whole thing is a web page where you can type your street."
+"Every Uber I took to the airport used the same roads, and I wondered what traffic does to quieter streets. Toronto has a guideline: a local street should carry under 2,500 vehicles a day. I directed a team of AI agents to compare that with the city's own counts. Of 1,453 local street stretches counted since 2022, 108 were over. For streets not counted, a model suggests which to count next. On streets we had locked away it was right 62% of the time, a draw with a simple rule. Where there are no street counts nearby, simply reading the intersection counts did better than our model. Its daily estimates did get better with those counts. We also estimate who drives the main roads, checked against real ride trips, but nobody can measure that. It is all a web page where you can type your street."
 
 ## 10 hard questions
 
 1. **Did you write the code?** No. I directed AI agents (Claude Code) that wrote it. I am learning every part, and this file is how.
-2. **Did navigation apps cause this?** The project cannot say. In simulation, traffic is concentrated with fastest routes (67% on the busiest 5% of road length) and also with varied routes (63%).
-3. **Are these streets unsafe or illegal?** Neither is claimed. It is a planning guideline.
-4. **Is 1 in 13 true of all Toronto local streets?** No. Only of stretches counted since 2022, and the city chose them.
-5. **Are all "local" streets residential?** No. Some serve shops, hospitals or industry.
-6. **How good is a count?** Varies. Often a few days, sometimes one direction only.
-7. **Why trust the chances?** Near a counted block they matched what happened in tests. Far from one they are weaker, and some get no number.
-8. **Does the simulation match reality?** Only roughly. Weak among streets of the same type (0.21 for local).
-9. **Is the advertiser view tracking people?** No. It uses census shares of neighbourhoods and simulated trips.
+2. **Did you look at the locked test twice?** Yes. A data bug gave some side streets the main road's traffic. We fixed it and scored again: 60% became 62%. That is not proof of a better model.
+3. **Does the model beat a simple rule?** Not shown. 62% against 49% and 52% for two rules, and both ranges include zero. With no street counts nearby, reading the intersection count did better: 71 of 100 against 61.
+4. **Can it reach 90%?** Not honestly for the hit list. The city's recounts repeat an over finding 77% of the time.
+5. **Did navigation apps cause this?** The project cannot say. In simulation the busiest 5% of road length carries 64% of driving with fastest routes and 61% with varied routes.
+6. **Are these streets unsafe or illegal?** Neither is claimed. It is a planning guideline.
+7. **Is 1 in 13 true of all Toronto local streets?** No. Only of stretches counted since 2022, and the city chose them.
+8. **Is an intersection figure a count of the street?** No. It is an estimate from a count at the corner.
+9. **Is "who drives here" accurate?** Unknown. It overlaps real ride trips by 74% (37% for a guess that ignores distance) and uses neighbourhood shares. It never tracks anyone.
 10. **What would you do next?** Count the suggested streets and see how many are really over. That is the test that matters.

@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from notbuilt import overload
+from notbuilt import exam, overload
 
 
 def test_chance_is_the_share_of_past_misses_that_reach_the_limit():
@@ -13,22 +13,12 @@ def test_chance_is_the_share_of_past_misses_that_reach_the_limit():
     assert (low, high) == (0, 1)
 
 
-def street_table(names, xy, volume=1000.0):
-    table = pd.DataFrame(xy, columns=["x", "y"]).assign(name=names, volume=volume)
-    return table.assign(official_class="Local", road_class="Local", limit=2500)
-
-
-def test_nearby_count_uses_the_same_street_but_never_its_twin():
-    known = street_table(["A", "A", "B"], [[0, 0], [400, 0], [0, 1]])
-    streets = street_table(["A", "A", "C", "Unnamed"], [[300, 0], [2000, 0], [0, 0], [0, 0]])
-    found, metres = overload.nearest_same_street(streets, known, [0.5, 2.0, 9.0])
-    assert found[0] == 2.0 and metres[:2].tolist() == [100, 1600]  # not B's count, though closer
-    assert np.isnan(found[2:]).all()  # no count on C, and Unnamed is not one street
-    # A counted street must never be scored with its own count, or its other side's.
-    own, _ = overload.nearest_same_street(known, known, [0.5, 2.0, 9.0])
-    assert own[:2].tolist() == [2.0, 0.5] and np.isnan(own[2])
-    twin, _ = overload.nearest_same_street(street_table(["A"], [[380, 0]]), known, [0.5, 2, 9])
-    assert twin[0] == 0.5
+def test_chance_uses_misses_from_streets_with_the_same_evidence():
+    past = pd.DataFrame({"official_class": "Local", "estimate": np.log(1000.0)}, index=range(4))
+    past["evidence"] = ["road only", "road only", "intersection count", "intersection count"]
+    past["log_volume"] = np.log([500, 4000, 900, 1100])
+    streets = past.iloc[[0, 2]].assign(estimate=np.log(2000.0))
+    assert overload.chances(streets, past).tolist() == [0.5, 0.0]
 
 
 def test_hit_rate_follows_the_weights():
@@ -36,7 +26,15 @@ def test_hit_rate_follows_the_weights():
         {"over": [True, False, True], "model": [0.9, 0.5, 0.1], "weight": [1, 2, 1]}
     )
     # Half of the weight is the first street (over) plus half of the second (not over).
-    assert overload.hit_rate(scored, "model", 0.5) == pytest.approx(0.5)
+    assert exam.hit_rate(scored, "model", 0.5) == pytest.approx(0.5)
+
+
+def test_locked_streets_stay_locked_when_the_city_file_changes():
+    ids = np.loadtxt(exam.LOCKED_STREETS, dtype=int)
+    assert len(ids) == len(set(ids)) == 3492
+    # Another order, one locked street gone and a new street added.
+    rows = np.array([-1, *ids[:0:-1]])
+    assert exam.locked_quarter(rows).tolist() == [False] + [True] * 3491
 
 
 def test_status_follows_the_contract():
@@ -67,22 +65,40 @@ def test_odd_cases_follow_the_two_rules():
     assert "main road" in reasons[0] and "one day" in reasons[1] and reasons[2] == ""
 
 
-def test_hidden_streets_cannot_influence_their_own_chance(monkeypatch):
-    """Changing the counts in one fold must not change the chances given in that fold."""
-    monkeypatch.setitem(overload.TREES, "max_iter", 10)  # quick
-    rng = np.random.default_rng(0)
-    names = [f"Street {i}" for i in rng.integers(0, 60, 400)]
-    known = street_table(names, rng.uniform(0, 3000, (400, 2)), rng.uniform(500, 6000, 400))
-    known["official_class"] = rng.choice(["Local", "Collector", "Pending"], 400)
-    known["limit"] = known["official_class"].map(overload.LIMITS)
-    known["log_volume"] = np.log(known["volume"])
-    X = known[["x", "y"]].assign(best_class_touching=3, street_km=1.0)
-    rows = np.arange(400)
-    folds = [(rows[100:], rows[:100]), (rows[:100], rows[100:])]
-    before = overload.score_hidden(X, known, folds)
-    assert set(before["official_class"]) == {"Local", "Collector"}  # no guideline for Pending
-    changed = known.copy()
-    changed.loc[:99, ["volume", "log_volume"]] = known[["volume", "log_volume"]] * 1.2
-    after = overload.score_hidden(X, changed, folds)
-    pd.testing.assert_series_equal(before.loc[:99, "model"], after.loc[:99, "model"])
-    assert not before.loc[100:, "model"].equals(after.loc[100:, "model"])
+def test_an_estimate_above_every_street_count_of_its_class_is_not_shown():
+    streets = pd.DataFrame(
+        {
+            "official_class": ["Local"] * 3 + ["Collector"],
+            "volume": [9000.0, None, None, 20000.0],
+            "intersection_volume": [None, 8000.0, 37600.0, 15000.0],
+        }
+    )
+    streets["segment_id"] = [1, 2, 3, 4]
+    nothing_odd = pd.Series({2: 0.5})
+    assert overload.believable(streets, nothing_odd).tolist() == [True, True, False, True]
+    assert overload.believable(streets, pd.Series({2: 8.7})).tolist() == [True, False, False, True]
+
+
+def test_a_side_street_is_compared_with_the_busiest_main_road_at_its_corner():
+    roads = pd.DataFrame({
+        "segment_id": [1, 2, 3, 4],
+        "official_class": ["Local", "Minor Arterial", "Minor Arterial", "Local"],
+    })
+    corners = pd.DataFrame({"segment_id": [1, 2, 3, 4], "node": [9, 9, 9, 5], "cars": [6763, 777, 90, 50]})
+    times = overload.main_road_cars(corners, roads)
+    assert times[1] == pytest.approx(6763 / 777)
+    assert np.isnan(times[4])  # no main road at this corner, so nothing to compare with
+
+
+@pytest.mark.parametrize(
+    ("rule", "lead", "words"),
+    [
+        (71, [3, 18], "The simple rule did better here."),
+        (71, [0, 18], "The simple rule did better here, though its lead could be small."),
+        (50, [-20, -2], "The model did better here."),
+        (61, [-8, 8], "They tie."),
+    ],
+)
+def test_the_area_sentence_names_whoever_really_did_better(rule, lead, words):
+    hits = {"model": 61, "without_intersections": 23, "counts_only_rule": rule}
+    assert words in overload.area_sentence(hits, lead)

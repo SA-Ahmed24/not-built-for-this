@@ -1,167 +1,627 @@
 {
- "headline": "On streets and map squares hidden from the model, the middle error was 37% and 75% of estimates were within a factor of 2 of the count. Guessing the middle count of each road class gives 40% and 70%.",
+ "headline": "On 3,492 counted roads locked away until the end, the middle error was 25% and 86% of estimates were within a factor of 2 of the count. Guessing the middle count of each road class gives 40% and 70%.",
  "notes": [
   "Road class does most of the work: compare the model with the class_median baseline.",
-  "Some of the error is in the counts: many last 1 to 3 days, and some cover one direction only.",
+  "Some of the error is in the counts: many last 1 to 3 days. See recounts in overload.json.",
   "The city chose which roads to count, so uncounted roads may differ in ways we cannot test.",
+  "An intersection count may be newer than the street count it is tested against. That is fair for filling gaps, which is what we do, but it is not a forecast.",
   "Do not quote numbers for expressways or ramps: only 35 expressway counts, and trees cannot predict above what they have seen, so Highway 401 is probably far too low.",
   "A simulated flow of zero means the simulation cannot see the street, not that it is empty.",
   "Importance shows what the model relies on, not what causes traffic."
  ],
  "counted_roads": 13970,
  "uncounted_roads": 29761,
- "test_on_hidden_squares": {
-  "model": {
-   "All": {
-    "n": 13970,
-    "median_abs_pct_error": 37.0,
-    "within_factor_2": 0.747,
-    "r2_log": 0.791
+ "tests": {
+  "hidden_street": {
+   "estimate": {
+    "All": {
+     "n": 10478,
+     "median_abs_pct_error": 24.6,
+     "within_factor_2": 0.866,
+     "r2_log": 0.868
+    },
+    "Collector": {
+     "n": 2085,
+     "median_abs_pct_error": 23.2,
+     "within_factor_2": 0.885,
+     "r2_log": 0.505
+    },
+    "Expressway": {
+     "n": 28,
+     "median_abs_pct_error": 56.7,
+     "within_factor_2": 0.536,
+     "r2_log": 0.067
+    },
+    "Local": {
+     "n": 4608,
+     "median_abs_pct_error": 29.6,
+     "within_factor_2": 0.813,
+     "r2_log": 0.493
+    },
+    "Major Arterial": {
+     "n": 2266,
+     "median_abs_pct_error": 17.3,
+     "within_factor_2": 0.943,
+     "r2_log": 0.389
+    },
+    "Minor Arterial": {
+     "n": 1240,
+     "median_abs_pct_error": 21.3,
+     "within_factor_2": 0.951,
+     "r2_log": 0.371
+    },
+    "Ramp": {
+     "n": 251,
+     "median_abs_pct_error": 52.1,
+     "within_factor_2": 0.598,
+     "r2_log": 0.132
+    },
+    "count on the same street": {
+     "n": 3574,
+     "median_abs_pct_error": 25.7,
+     "within_factor_2": 0.869,
+     "r2_log": 0.83
+    },
+    "intersection count": {
+     "n": 4847,
+     "median_abs_pct_error": 20.3,
+     "within_factor_2": 0.93,
+     "r2_log": 0.898
+    },
+    "road only": {
+     "n": 2057,
+     "median_abs_pct_error": 40.9,
+     "within_factor_2": 0.708,
+     "r2_log": 0.711
+    }
    },
-   "Collector": {
-    "n": 2770,
-    "median_abs_pct_error": 39.3,
-    "within_factor_2": 0.73,
-    "r2_log": 0.131
+   "without_intersections": {
+    "All": {
+     "n": 10478,
+     "median_abs_pct_error": 28.6,
+     "within_factor_2": 0.822,
+     "r2_log": 0.841
+    },
+    "Collector": {
+     "n": 2085,
+     "median_abs_pct_error": 28.6,
+     "within_factor_2": 0.838,
+     "r2_log": 0.364
+    },
+    "Expressway": {
+     "n": 28,
+     "median_abs_pct_error": 60.4,
+     "within_factor_2": 0.464,
+     "r2_log": 0.056
+    },
+    "Local": {
+     "n": 4608,
+     "median_abs_pct_error": 35.5,
+     "within_factor_2": 0.746,
+     "r2_log": 0.372
+    },
+    "Major Arterial": {
+     "n": 2266,
+     "median_abs_pct_error": 18.8,
+     "within_factor_2": 0.935,
+     "r2_log": 0.344
+    },
+    "Minor Arterial": {
+     "n": 1240,
+     "median_abs_pct_error": 22.0,
+     "within_factor_2": 0.927,
+     "r2_log": 0.283
+    },
+    "Ramp": {
+     "n": 251,
+     "median_abs_pct_error": 52.4,
+     "within_factor_2": 0.586,
+     "r2_log": 0.177
+    },
+    "count on the same street": {
+     "n": 3574,
+     "median_abs_pct_error": 26.1,
+     "within_factor_2": 0.853,
+     "r2_log": 0.821
+    },
+    "intersection count": {
+     "n": 4847,
+     "median_abs_pct_error": 24.9,
+     "within_factor_2": 0.87,
+     "r2_log": 0.846
+    },
+    "road only": {
+     "n": 2057,
+     "median_abs_pct_error": 47.1,
+     "within_factor_2": 0.658,
+     "r2_log": 0.68
+    }
    },
-   "Expressway": {
-    "n": 35,
-    "median_abs_pct_error": 62.2,
-    "within_factor_2": 0.4,
-    "r2_log": -0.061
-   },
-   "Local": {
-    "n": 6136,
-    "median_abs_pct_error": 46.0,
-    "within_factor_2": 0.655,
-    "r2_log": 0.186
-   },
-   "Major Arterial": {
-    "n": 3019,
-    "median_abs_pct_error": 26.0,
-    "within_factor_2": 0.897,
-    "r2_log": 0.082
-   },
-   "Minor Arterial": {
-    "n": 1692,
-    "median_abs_pct_error": 27.6,
-    "within_factor_2": 0.887,
-    "r2_log": 0.076
-   },
-   "Ramp": {
-    "n": 318,
-    "median_abs_pct_error": 56.8,
-    "within_factor_2": 0.557,
-    "r2_log": 0.03
+   "class_median": {
+    "All": {
+     "n": 10478,
+     "median_abs_pct_error": 40.4,
+     "within_factor_2": 0.703,
+     "r2_log": 0.753
+    },
+    "Collector": {
+     "n": 2085,
+     "median_abs_pct_error": 41.9,
+     "within_factor_2": 0.689,
+     "r2_log": -0.005
+    },
+    "Expressway": {
+     "n": 28,
+     "median_abs_pct_error": 68.9,
+     "within_factor_2": 0.5,
+     "r2_log": -0.125
+    },
+    "Local": {
+     "n": 4608,
+     "median_abs_pct_error": 52.4,
+     "within_factor_2": 0.584,
+     "r2_log": -0.003
+    },
+    "Major Arterial": {
+     "n": 2266,
+     "median_abs_pct_error": 27.8,
+     "within_factor_2": 0.877,
+     "r2_log": -0.002
+    },
+    "Minor Arterial": {
+     "n": 1240,
+     "median_abs_pct_error": 28.4,
+     "within_factor_2": 0.881,
+     "r2_log": -0.001
+    },
+    "Ramp": {
+     "n": 251,
+     "median_abs_pct_error": 57.0,
+     "within_factor_2": 0.558,
+     "r2_log": -0.028
+    },
+    "count on the same street": {
+     "n": 3574,
+     "median_abs_pct_error": 42.7,
+     "within_factor_2": 0.684,
+     "r2_log": 0.68
+    },
+    "intersection count": {
+     "n": 4847,
+     "median_abs_pct_error": 34.6,
+     "within_factor_2": 0.773,
+     "r2_log": 0.77
+    },
+    "road only": {
+     "n": 2057,
+     "median_abs_pct_error": 59.3,
+     "within_factor_2": 0.569,
+     "r2_log": 0.549
+    }
    }
   },
-  "class_median": {
-   "All": {
-    "n": 13970,
-    "median_abs_pct_error": 40.5,
-    "within_factor_2": 0.701,
-    "r2_log": 0.752
+  "hidden_area": {
+   "estimate": {
+    "All": {
+     "n": 10478,
+     "median_abs_pct_error": 29.7,
+     "within_factor_2": 0.809,
+     "r2_log": 0.835
+    },
+    "Collector": {
+     "n": 2085,
+     "median_abs_pct_error": 28.0,
+     "within_factor_2": 0.847,
+     "r2_log": 0.408
+    },
+    "Expressway": {
+     "n": 28,
+     "median_abs_pct_error": 68.3,
+     "within_factor_2": 0.25,
+     "r2_log": -0.4
+    },
+    "Local": {
+     "n": 4608,
+     "median_abs_pct_error": 34.3,
+     "within_factor_2": 0.753,
+     "r2_log": 0.392
+    },
+    "Major Arterial": {
+     "n": 2266,
+     "median_abs_pct_error": 24.7,
+     "within_factor_2": 0.868,
+     "r2_log": -0.018
+    },
+    "Minor Arterial": {
+     "n": 1240,
+     "median_abs_pct_error": 25.1,
+     "within_factor_2": 0.906,
+     "r2_log": 0.165
+    },
+    "Ramp": {
+     "n": 251,
+     "median_abs_pct_error": 51.9,
+     "within_factor_2": 0.59,
+     "r2_log": 0.066
+    },
+    "intersection count": {
+     "n": 4847,
+     "median_abs_pct_error": 23.8,
+     "within_factor_2": 0.894,
+     "r2_log": 0.872
+    },
+    "road only": {
+     "n": 5631,
+     "median_abs_pct_error": 37.1,
+     "within_factor_2": 0.736,
+     "r2_log": 0.746
+    }
    },
-   "Collector": {
-    "n": 2770,
-    "median_abs_pct_error": 42.7,
-    "within_factor_2": 0.682,
-    "r2_log": -0.008
+   "without_intersections": {
+    "All": {
+     "n": 10478,
+     "median_abs_pct_error": 37.8,
+     "within_factor_2": 0.714,
+     "r2_log": 0.775
+    },
+    "Collector": {
+     "n": 2085,
+     "median_abs_pct_error": 40.1,
+     "within_factor_2": 0.705,
+     "r2_log": 0.057
+    },
+    "Expressway": {
+     "n": 28,
+     "median_abs_pct_error": 67.4,
+     "within_factor_2": 0.25,
+     "r2_log": -0.245
+    },
+    "Local": {
+     "n": 4608,
+     "median_abs_pct_error": 47.6,
+     "within_factor_2": 0.62,
+     "r2_log": 0.135
+    },
+    "Major Arterial": {
+     "n": 2266,
+     "median_abs_pct_error": 26.4,
+     "within_factor_2": 0.849,
+     "r2_log": -0.124
+    },
+    "Minor Arterial": {
+     "n": 1240,
+     "median_abs_pct_error": 28.0,
+     "within_factor_2": 0.877,
+     "r2_log": 0.015
+    },
+    "Ramp": {
+     "n": 251,
+     "median_abs_pct_error": 57.3,
+     "within_factor_2": 0.558,
+     "r2_log": 0.036
+    },
+    "intersection count": {
+     "n": 4847,
+     "median_abs_pct_error": 32.4,
+     "within_factor_2": 0.767,
+     "r2_log": 0.768
+    },
+    "road only": {
+     "n": 5631,
+     "median_abs_pct_error": 43.7,
+     "within_factor_2": 0.668,
+     "r2_log": 0.696
+    }
    },
-   "Expressway": {
-    "n": 35,
-    "median_abs_pct_error": 71.5,
-    "within_factor_2": 0.4,
-    "r2_log": -0.153
+   "class_median": {
+    "All": {
+     "n": 10478,
+     "median_abs_pct_error": 40.4,
+     "within_factor_2": 0.702,
+     "r2_log": 0.752
+    },
+    "Collector": {
+     "n": 2085,
+     "median_abs_pct_error": 42.1,
+     "within_factor_2": 0.688,
+     "r2_log": -0.008
+    },
+    "Expressway": {
+     "n": 28,
+     "median_abs_pct_error": 70.6,
+     "within_factor_2": 0.429,
+     "r2_log": -0.176
+    },
+    "Local": {
+     "n": 4608,
+     "median_abs_pct_error": 52.0,
+     "within_factor_2": 0.586,
+     "r2_log": -0.001
+    },
+    "Major Arterial": {
+     "n": 2266,
+     "median_abs_pct_error": 27.8,
+     "within_factor_2": 0.872,
+     "r2_log": -0.032
+    },
+    "Minor Arterial": {
+     "n": 1240,
+     "median_abs_pct_error": 28.1,
+     "within_factor_2": 0.881,
+     "r2_log": -0.004
+    },
+    "Ramp": {
+     "n": 251,
+     "median_abs_pct_error": 55.8,
+     "within_factor_2": 0.558,
+     "r2_log": -0.035
+    },
+    "intersection count": {
+     "n": 4847,
+     "median_abs_pct_error": 34.8,
+     "within_factor_2": 0.77,
+     "r2_log": 0.766
+    },
+    "road only": {
+     "n": 5631,
+     "median_abs_pct_error": 47.2,
+     "within_factor_2": 0.643,
+     "r2_log": 0.649
+    }
+   }
+  },
+  "locked": {
+   "estimate": {
+    "All": {
+     "n": 3492,
+     "median_abs_pct_error": 25.0,
+     "within_factor_2": 0.855,
+     "r2_log": 0.859
+    },
+    "Collector": {
+     "n": 685,
+     "median_abs_pct_error": 23.0,
+     "within_factor_2": 0.873,
+     "r2_log": 0.502
+    },
+    "Expressway": {
+     "n": 7,
+     "median_abs_pct_error": 51.0,
+     "within_factor_2": 0.571,
+     "r2_log": -0.188
+    },
+    "Local": {
+     "n": 1528,
+     "median_abs_pct_error": 29.9,
+     "within_factor_2": 0.8,
+     "r2_log": 0.468
+    },
+    "Major Arterial": {
+     "n": 753,
+     "median_abs_pct_error": 19.1,
+     "within_factor_2": 0.931,
+     "r2_log": 0.283
+    },
+    "Minor Arterial": {
+     "n": 452,
+     "median_abs_pct_error": 20.8,
+     "within_factor_2": 0.927,
+     "r2_log": 0.404
+    },
+    "Ramp": {
+     "n": 67,
+     "median_abs_pct_error": 57.7,
+     "within_factor_2": 0.582,
+     "r2_log": 0.134
+    },
+    "count on the same street": {
+     "n": 1285,
+     "median_abs_pct_error": 24.5,
+     "within_factor_2": 0.851,
+     "r2_log": 0.837
+    },
+    "intersection count": {
+     "n": 1631,
+     "median_abs_pct_error": 20.6,
+     "within_factor_2": 0.92,
+     "r2_log": 0.885
+    },
+    "road only": {
+     "n": 576,
+     "median_abs_pct_error": 41.2,
+     "within_factor_2": 0.675,
+     "r2_log": 0.618
+    }
    },
-   "Local": {
-    "n": 6136,
-    "median_abs_pct_error": 51.5,
-    "within_factor_2": 0.588,
-    "r2_log": -0.002
+   "without_intersections": {
+    "All": {
+     "n": 3492,
+     "median_abs_pct_error": 27.8,
+     "within_factor_2": 0.822,
+     "r2_log": 0.841
+    },
+    "Collector": {
+     "n": 685,
+     "median_abs_pct_error": 27.6,
+     "within_factor_2": 0.839,
+     "r2_log": 0.412
+    },
+    "Expressway": {
+     "n": 7,
+     "median_abs_pct_error": 55.3,
+     "within_factor_2": 0.571,
+     "r2_log": -0.204
+    },
+    "Local": {
+     "n": 1528,
+     "median_abs_pct_error": 35.2,
+     "within_factor_2": 0.745,
+     "r2_log": 0.388
+    },
+    "Major Arterial": {
+     "n": 753,
+     "median_abs_pct_error": 19.3,
+     "within_factor_2": 0.939,
+     "r2_log": 0.27
+    },
+    "Minor Arterial": {
+     "n": 452,
+     "median_abs_pct_error": 22.5,
+     "within_factor_2": 0.903,
+     "r2_log": 0.281
+    },
+    "Ramp": {
+     "n": 67,
+     "median_abs_pct_error": 56.3,
+     "within_factor_2": 0.567,
+     "r2_log": 0.152
+    },
+    "count on the same street": {
+     "n": 1285,
+     "median_abs_pct_error": 25.9,
+     "within_factor_2": 0.841,
+     "r2_log": 0.827
+    },
+    "intersection count": {
+     "n": 1631,
+     "median_abs_pct_error": 25.4,
+     "within_factor_2": 0.869,
+     "r2_log": 0.85
+    },
+    "road only": {
+     "n": 576,
+     "median_abs_pct_error": 46.5,
+     "within_factor_2": 0.646,
+     "r2_log": 0.601
+    }
    },
-   "Major Arterial": {
-    "n": 3019,
-    "median_abs_pct_error": 28.0,
-    "within_factor_2": 0.871,
-    "r2_log": -0.026
-   },
-   "Minor Arterial": {
-    "n": 1692,
-    "median_abs_pct_error": 28.8,
-    "within_factor_2": 0.873,
-    "r2_log": -0.007
-   },
-   "Ramp": {
-    "n": 318,
-    "median_abs_pct_error": 56.0,
-    "within_factor_2": 0.55,
-    "r2_log": -0.036
+   "class_median": {
+    "All": {
+     "n": 3492,
+     "median_abs_pct_error": 40.4,
+     "within_factor_2": 0.7,
+     "r2_log": 0.749
+    },
+    "Collector": {
+     "n": 685,
+     "median_abs_pct_error": 44.2,
+     "within_factor_2": 0.669,
+     "r2_log": -0.006
+    },
+    "Expressway": {
+     "n": 7,
+     "median_abs_pct_error": 61.5,
+     "within_factor_2": 0.429,
+     "r2_log": -0.354
+    },
+    "Local": {
+     "n": 1528,
+     "median_abs_pct_error": 50.3,
+     "within_factor_2": 0.596,
+     "r2_log": -0.009
+    },
+    "Major Arterial": {
+     "n": 753,
+     "median_abs_pct_error": 28.2,
+     "within_factor_2": 0.873,
+     "r2_log": -0.001
+    },
+    "Minor Arterial": {
+     "n": 452,
+     "median_abs_pct_error": 29.9,
+     "within_factor_2": 0.852,
+     "r2_log": -0.01
+    },
+    "Ramp": {
+     "n": 67,
+     "median_abs_pct_error": 51.9,
+     "within_factor_2": 0.493,
+     "r2_log": -0.009
+    },
+    "count on the same street": {
+     "n": 1285,
+     "median_abs_pct_error": 41.4,
+     "within_factor_2": 0.675,
+     "r2_log": 0.689
+    },
+    "intersection count": {
+     "n": 1631,
+     "median_abs_pct_error": 35.6,
+     "within_factor_2": 0.768,
+     "r2_log": 0.767
+    },
+    "road only": {
+     "n": 576,
+     "median_abs_pct_error": 56.5,
+     "within_factor_2": 0.566,
+     "r2_log": 0.447
+    }
    }
   }
  },
  "range_80": {
   "target": 0.8,
-  "actual": 0.826,
+  "actual": 0.785,
   "by_class": {
-   "Collector": 0.801,
-   "Expressway": 0.857,
-   "Local": 0.812,
-   "Major Arterial": 0.883,
-   "Minor Arterial": 0.826,
-   "Ramp": 0.792
-  },
-  "factor_by_class": {
-   "Collector": 2.27,
-   "Expressway": 3.65,
-   "Local": 2.61,
-   "Major Arterial": 1.7,
-   "Minor Arterial": 1.74,
-   "Ramp": 3.73
+   "Collector": 0.791,
+   "Expressway": 0.714,
+   "Local": 0.791,
+   "Major Arterial": 0.782,
+   "Minor Arterial": 0.781,
+   "Ramp": 0.657
   }
  },
  "do_simulated_flows_help": {
   "with_flows": {
-   "n": 13970,
-   "median_abs_pct_error": 37.0,
-   "within_factor_2": 0.747,
-   "r2_log": 0.791
+   "n": 10478,
+   "median_abs_pct_error": 24.6,
+   "within_factor_2": 0.866,
+   "r2_log": 0.868
   },
   "without_flows": {
-   "n": 13970,
-   "median_abs_pct_error": 38.1,
-   "within_factor_2": 0.734,
-   "r2_log": 0.782
-  },
-  "squared_error_cut_by_fold": [
-   0.066,
-   0.009,
-   0.048,
-   0.025,
-   0.037
-  ]
+   "n": 10478,
+   "median_abs_pct_error": 24.6,
+   "within_factor_2": 0.863,
+   "r2_log": 0.866
+  }
  },
  "r2_lost_if_shuffled": {
-  "class_rank": 0.7676,
-  "street_km": 0.0633,
-  "log_flow_varied": 0.0219,
-  "best_class_touching": 0.0159,
-  "year": 0.0079,
-  "length_m": 0.0069,
-  "y": 0.0045,
-  "log_flow_nav": 0.0042,
-  "x": 0.0039,
-  "jobs_per_km2": 0.0038,
-  "roads_at_ends_min": 0.0018,
-  "km_downtown": 0.0011,
-  "is_oneway": 0.001,
-  "roads_at_ends_max": 0.0006,
-  "people_per_km2": 0.0006
+  "class_rank": 1.0103,
+  "corner_here": 0.0492,
+  "street_same_average": 0.0198,
+  "street_km": 0.0097,
+  "corner_same": 0.0092,
+  "log_flow_varied": 0.0086,
+  "year": 0.007,
+  "corner_same_average": 0.0058,
+  "best_class_touching": 0.0045,
+  "street_same": 0.0041,
+  "street_around": 0.0039,
+  "people_per_km2": 0.0017,
+  "length_m": 0.0013,
+  "corner_same_m": 0.0011,
+  "roads_at_ends_max": 0.001,
+  "x": 0.0009,
+  "jobs_per_km2": 0.0008,
+  "km_downtown": 0.0007,
+  "roads_at_ends_min": 0.0007,
+  "log_flow_nav": 0.0005,
+  "street_same_m": 0.0004,
+  "y": 0.0003,
+  "corner_ends": 0.0003,
+  "corner_around": 0.0003,
+  "corner_year": 0.0001,
+  "is_oneway": 0.0
  },
  "confidence_counts": {
-  "low": 25094,
+  "medium": 17329,
   "counted": 13970,
-  "medium": 4667
+  "low": 12432
+ },
+ "evidence_counts": {
+  "count on the same street": 17151,
+  "road only": 14310,
+  "intersection count": 12270
  },
  "predict_year": 2025
 }

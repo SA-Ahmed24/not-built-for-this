@@ -187,6 +187,8 @@ def build_network(roads, gateways, nodes, edges):
 
 def build_places(hoods, xy, candidates, gateways, n_nodes, seed=config.SEED):
     """Starting and ending points: a few per neighbourhood, plus one per gateway."""
+    # Share of each area's workers whose workplace is outside Toronto (census).
+    outbound = 1 - hoods.commute_in_city / hoods.commuters
     rng = np.random.default_rng(seed)
     points = gpd.GeoDataFrame(geometry=shapely.points(xy[candidates]), crs=hoods.crs)
     joined = gpd.sjoin(points, hoods[["geometry"]], predicate="within")
@@ -199,11 +201,12 @@ def build_places(hoods, xy, candidates, gateways, n_nodes, seed=config.SEED):
         picked = rng.choice(inside, min(POINTS_PER_HOOD, len(inside)), replace=False)
         for node in picked:
             share = 1 / len(picked)
-            rows.append((node, node, h, hood.drivers * share, hood.jobs * share, 0.0))
+            rows.append((node, node, h, hood.drivers * share, hood.jobs * share, 0.0,
+                         outbound.iloc[h], hood.ward))  # fmt: skip
     k = len(gateways)
     for i, gate in enumerate(gateways):
-        rows.append((n_nodes + i, n_nodes + k + i, -1, 0.0, 0.0, gate["weight"]))
-    names = ["depart", "arrive", "hood", "drivers", "jobs", "gate_weight"]
+        rows.append((n_nodes + i, n_nodes + k + i, -1, 0.0, 0.0, gate["weight"], 0.0, 0))
+    names = ["depart", "arrive", "hood", "drivers", "jobs", "gate_weight", "outbound", "ward"]
     table = pd.DataFrame(rows, columns=names)
     places = {name: table[name].to_numpy() for name in names}
     places["n_hoods"] = len(hoods)

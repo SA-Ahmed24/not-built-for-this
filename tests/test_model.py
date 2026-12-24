@@ -10,61 +10,109 @@ from notbuilt.config import CRS_METRES
 
 @pytest.fixture
 def city(monkeypatch):
-    """600 counted roads on a 12 km square, with traffic that depends on one input plus noise."""
-    monkeypatch.setattr(model, "TREES", {"max_iter": 40, "max_leaf_nodes": 4})  # quick
+    """500 counted roads on a 6 km square. Traffic depends on the road class plus noise."""
+    monkeypatch.setattr(model, "TREES", {"max_iter": 30, "max_leaf_nodes": 4})  # quick
     rng = np.random.default_rng(0)
-    X = pd.DataFrame(rng.uniform(0, 12_000, (600, 2)), columns=["x", "y"])
-    X["class_rank"] = rng.integers(3, 6, 600)
-    y = 10 - X["class_rank"].to_numpy() + rng.normal(0, 0.3, 600)
-    names = np.array([f"Street {i}" for i in rng.integers(0, 500, 600)])
-    return X, y, np.where(X["class_rank"] == 5, "Local", "Collector"), names
+    known = pd.DataFrame(rng.uniform(0, 6000, (500, 2)), columns=["x", "y"])
+    known["road_class"] = known["official_class"] = rng.choice(["Local", "Collector"], 500)
+    known["name"] = [f"Street {i}" for i in rng.integers(0, 150, 500)]
+    known["segment_id"] = np.arange(500)
+    known["log_volume"] = 7 + (known["road_class"] == "Collector") + rng.normal(0, 0.4, 500)
+    known["volume"] = np.exp(known["log_volume"])
+    corner = pd.Series(known["log_volume"] + 0.1).where(known.index % 3 == 0)  # a third have one
+    known["corner_newest"], known["corner_year"] = corner, corner.notna() * 2020.0
+    known["corner_ends"] = 1
+    corners = known[corner.notna()].assign(log_volume=corner)
+    X = known[["x", "y"]].assign(class_rank=(known["road_class"] == "Local") * 1)
+    return X, known, corners
 
 
-def test_folds_keep_blocks_and_streets_apart(city):
-    X, _, _, names = city
-    blocks = model.block_ids(X["x"], X["y"])
-    folds = model.make_folds(X, names)
-    assert sorted(np.concatenate([test for _, test in folds])) == list(range(600))
+def test_area_folds_keep_squares_and_streets_apart(city):
+    X, known, _ = city
+    names, squares = known["name"].to_numpy(), model.block_ids(X["x"], X["y"])
+    folds = model.area_folds(X, names, 3)
+    assert sorted(np.concatenate([test for _, test in folds])) == list(range(500))
     for train, test in folds:
-        assert not set(blocks[train]) & set(blocks[test])
+        assert not set(squares[train]) & set(squares[test])
         assert not set(names[train]) & set(names[test])
 
 
-def test_held_out_answers_cannot_reach_the_model(city):
-    """Changing the counts in one fold must not change that fold's own predictions or range."""
-    X, y, classes, names = city
-    before, _ = model.validate(X, y, classes, names)
-    changed = np.where(before["fold"] == 0, y + 5, y)
-    after, _ = model.validate(X, changed, classes, names)
-    first = before["fold"] == 0
-    columns = ["model", "class_median", "factor"]
-    pd.testing.assert_frame_equal(before.loc[first, columns], after.loc[first, columns])
+def test_hidden_counts_cannot_reach_their_own_estimate(city):
+    """Changing the counts in one fold must not change anything predicted for that fold."""
+    X, known, corners = city
+    rows = np.arange(500)
+    folds = [(rows[150:], rows[:150]), (rows[:150], rows[150:])]
+    before = model.predict_hidden(X, known, corners, folds)
+    changed = known.copy()
+    changed.loc[:149, "log_volume"] += 5
+    changed.loc[:149, "volume"] *= np.exp(5)
+    after = model.predict_hidden(X, changed, corners, folds)
+    columns = ["estimate", "class_median", "neighbour_load", "evidence"]
+    pd.testing.assert_frame_equal(before.loc[:149, columns], after.loc[:149, columns])
+    assert not before.loc[150:, "estimate"].equals(after.loc[150:, "estimate"])
 
 
-def test_range_covers_about_80_percent(city):
-    held_out, _ = model.validate(*city)
-    assert 0.74 < model.coverage(held_out)["actual"] < 0.86
+def street_table(names, xy):
+    return pd.DataFrame(xy, columns=["x", "y"]).assign(name=names)
+
+
+def test_nearby_count_uses_the_same_street_but_never_its_twin():
+    known = street_table(["A", "A", "B"], [[0, 0], [400, 0], [0, 1]])
+    streets = street_table(["A", "A", "C", "Unnamed"], [[300, 0], [2000, 0], [0, 0], [0, 0]])
+    closest, metres, average = model.same_street(streets, known, [0.5, 2.0, 9.0])
+    assert closest[0] == 2.0 and metres[:2].tolist() == [100, 1600]  # not B's count, though closer
+    assert 1.25 < average[0] < 2.0  # both counts on A, the closer one trusted more
+    assert np.isnan(closest[2:]).all()  # no count on C, and Unnamed is not one street
+    # A counted street must never be scored with its own count, or its other side's.
+    own, _, _ = model.same_street(known, known, [0.5, 2.0, 9.0])
+    assert own[:2].tolist() == [2.0, 0.5] and np.isnan(own[2])
+    twin, _, _ = model.same_street(street_table(["A"], [[380, 0]]), known, [0.5, 2, 9])
+    assert twin[0] == 0.5
+
+
+def test_evidence_prefers_a_recent_intersection_count():
+    inputs = pd.DataFrame(
+        {"corner_year": [2020, 2011, 2011, np.nan], "street_same_m": [100, 100, np.nan, 900]}
+    )
+    assert model.evidence(inputs).tolist() == [
+        "intersection count", "count on the same street", "road only", "road only",
+    ]  # fmt: skip
+
+
+def hidden_rows(ratios, evidence="road only"):
+    """Hidden roads whose true count is `ratio` times an estimate of 1,000."""
+    n = len(ratios)
+    table = pd.DataFrame({"segment_id": range(n), "road_class": "Local", "evidence": evidence})
+    return table.assign(estimate=np.log(1000.0), log_volume=np.log(1000 * np.asarray(ratios)))
 
 
 def test_range_factor_uses_the_right_rank():
-    # 9 errors: rank ceil(10 * 0.8) = 8, so the 8th smallest, whatever the sign.
-    errors = np.log([1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 2.0, 9.0]) * [1, -1, 1, -1, 1, -1, 1, -1, 1]
-    assert model.range_factors(errors, ["Local"] * 9)["Local"] == pytest.approx(2.0)
+    # 9 errors: rank ceil(10 * 0.8) = 8, so the 8th smallest, whether too high or too low.
+    rows = hidden_rows([1.1, 1 / 1.2, 1.3, 1 / 1.4, 1.5, 1 / 1.6, 1.7, 1 / 2, 9])
+    # Nine roads are too few for a range of their own, so every kind shares the class's.
+    assert list(model.range_factors(rows).values()) == pytest.approx([2.0] * 3)
+    sure = hidden_rows([1.2] * 60, "intersection count")
+    factors = model.range_factors(pd.concat([rows, sure]))
+    assert factors["Local", "intersection count"] == pytest.approx(1.2)
 
 
 def test_score_on_known_errors():
-    actual = pd.Series(np.log([100.0, 1000.0, 1000.0]))
-    guess = pd.Series(np.log([100.0, 1400.0, 3000.0]))
-    result = model.score(actual, guess)
+    rows = hidden_rows([1, 1 / 1.4, 1 / 3])
+    result = model.score(rows)
     assert result["median_abs_pct_error"] == pytest.approx(40)
     assert result["within_factor_2"] == pytest.approx(0.667)
 
 
-def test_confidence_needs_a_narrow_range_and_enough_counts():
-    factors = {"Expressway": 1.5, "Major Arterial": 1.6, "Local": 2.6}
-    n_counts = {"Expressway": 35, "Major Arterial": 3000, "Local": 6000}
-    labels = {c: model.confidence_label(c, factors, n_counts) for c in factors}
-    assert labels == {"Expressway": "low", "Major Arterial": "medium", "Local": "low"}
+def test_counted_roads_show_the_estimate_made_while_hidden(monkeypatch):
+    monkeypatch.setattr(model, "MEDIUM_MIN_COUNTS", 2)
+    hidden = hidden_rows([1.5, 1.5])
+    everywhere = pd.DataFrame({"segment_id": [0, 1, 2], "road_class": "Local"})
+    everywhere = everywhere.assign(estimate=np.log(7.0), evidence="road only")
+    table = model.make_predictions(everywhere, everywhere, hidden)
+    assert table["predicted_volume"].tolist() == pytest.approx([1000, 1000, 7])
+    assert table["observed_volume"].tolist()[:2] == pytest.approx([1500, 1500])
+    assert table["confidence"].tolist() == ["counted", "counted", "medium"]
+    assert table["high"][2] == pytest.approx(10.5)
 
 
 def test_features_describe_the_road_ends():

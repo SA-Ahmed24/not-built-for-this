@@ -14,6 +14,10 @@ const GROUP_NAMES = {
   students: "Students' age", tech: "Tech", finance: "Finance", health: "Health",
   trades: "Trades", sales: "Sales", seniors: "Seniors",
 };
+const PEOPLE = {
+  students: "people of student age", tech: "tech workers", finance: "finance workers", health: "health workers",
+  trades: "trades workers", sales: "sales workers", seniors: "seniors",
+};
 const CLASS_WORDS = {
   Local: "local street", Collector: "collector street", "Major Arterial": "major arterial road",
   "Minor Arterial": "minor arterial road", Expressway: "expressway", Ramp: "ramp",
@@ -45,6 +49,7 @@ let spotKind = "dense"; // or "most"
 let fitted = null; // what the map was last fitted to, until the visitor moves it
 let area = null; // the open map area at the last drawing size
 let shade = null; // five Path2D, lowest to highest, while "Most concentrated" is shown
+let unsure = null; // main roads too close to call, drawn dashed grey
 const SHADES = ["#4a3d70", "#6b55a3", "#9377cc", "#c3adee", "#ffffff"]; // same as style.css
 
 /* ---------- small helpers ---------- */
@@ -109,13 +114,14 @@ function prepare() {
     }
   });
 
-  layers = { local: new Path2D(), collector: new Path2D(), main: new Path2D(), within: new Path2D(), over: new Path2D() };
+  layers = { local: new Path2D(), collector: new Path2D(), main: new Path2D(), within: new Path2D(), over: new Path2D(), estimated: new Path2D() };
   data.g.forEach((_, row) => {
     const status = statusOf(row);
     const roadClass = data.classes[data.c[row]];
     let layer = roadClass === "Local" ? layers.local : roadClass === "Collector" ? layers.collector : layers.main;
     if (status === "over" || status === "within") layer = layers[status];
     addLine(layer, lines[row]);
+    if (page.intersection[row]) addLine(layers.estimated, lines[row]);
   });
 }
 
@@ -147,6 +153,9 @@ function drawFull() {
   if (shade) {
     // Grey streets, so the only colour on the map is the audience pattern.
     for (const layer of Object.values(layers)) stroke(layer, "#2b333e", 0.6 * near);
+    context.setLineDash([5 / view.k, 4 / view.k]);
+    stroke(unsure, "#8a929c", 0.9 * near);
+    context.setLineDash([]);
     shade.forEach((path, i) => stroke(path, SHADES[i], (1 + i * 0.5) * near));
     keepPicture();
     return;
@@ -154,6 +163,10 @@ function drawFull() {
   stroke(layers.local, "#323c49", 0.6 * near);
   stroke(layers.collector, "#465263", 0.9 * near);
   stroke(layers.main, "#647184", 1.2 * near);
+  // Dashed, so "only the intersection was counted" does not rest on colour.
+  context.setLineDash([4 / view.k, 4 / view.k]);
+  stroke(layers.estimated, "#d5dbe3", 0.8 * near);
+  context.setLineDash([]);
   stroke(layers.within, "#56b8d6", 0.9 * near);
   stroke(layers.over, "#ff5a36", 6 * near, 0.28); // the glow
   stroke(layers.over, "#ff6a48", 1.9 * near);
@@ -504,6 +517,14 @@ function listenToSearch() {
 
 /* ---------- the street card ---------- */
 
+/** "about 3,100 vehicles a day", when only the intersection was counted. */
+function intersectionWords(row) {
+  const found = page.intersection[row];
+  if (!found) return "";
+  const [volume, year] = found;
+  return `The city counted this intersection in ${year}: about ${number(volume)} vehicles a day on this street, an estimate.`;
+}
+
 const worthChecking = (row) => statusOf(row) === "check_first" || noNumber.has(row);
 
 /** A chance as a plain count of streets: the only place a chance is put into words. */
@@ -561,20 +582,20 @@ function whoDrives(row) {
     section.append(el("p", { class: "note" }, "There isn't enough data for this stretch."));
     return section;
   }
-  const [indexes, hoods] = entry;
+  const [indexes, hoods, holds] = entry;
   if (hoods.length) {
     section.append(el("p", { class: "note" }, "Where simulated drivers live (Toronto homes only; cars from outside the city are left out):"),
       el("ul", { class: "mix" }, ...hoods.map(([hood, share]) =>
         el("li", {}, el("span", {}, who.hoods[hood]), el("span", {}, `${share}%`)))));
   }
-  const notable = who.groups.map((group, i) => [group, indexes[i]])
+  const notable = who.groups.map((group, i) => [group, indexes[i], holds[i]])
     .filter(([, value]) => value >= ABOVE || value <= BELOW)
     .sort((a, b) => Math.abs(b[1] - 100) - Math.abs(a[1] - 100));
   if (notable.length) {
     section.append(el("p", { class: "note" }, "Compared with the city average:"),
-      el("ul", { class: "mix" }, ...notable.map(([group, value]) => el("li", {},
+      el("ul", { class: "mix" }, ...notable.map(([group, value, sure]) => el("li", {},
         el("span", {}, GROUP_NAMES[group]),
-        el("span", {}, `${Math.abs(value - 100)}% ${value > 100 ? "above" : "below"}`)))));
+        el("span", {}, sure ? `${Math.abs(value - 100)}% ${value > 100 ? "above" : "below"}` : "too close to call")))));
   } else {
     section.append(el("p", { class: "note" }, "No group stands clearly above or below the city average."));
   }
@@ -594,6 +615,7 @@ function summary(row) {
   } else {
     text = "no usable count in the city's street count file";
     if (worthChecking(row)) text += ", worth checking";
+    if (page.intersection[row]) text += `. ${intersectionWords(row).replace(/\.$/, "")}`;
   }
   return `${where} (${hoodOf(row)}): ${text}. ${location.origin}${location.pathname}#${slug}`;
 }
@@ -666,6 +688,7 @@ function renderCard() {
       : el("p", { class: "note" }, unusable.has(row)
         ? "The city counted this stretch, but there is no weekday figure we can use."
         : "That file has no count for this stretch."),
+    page.intersection[row] ? el("p", { class: "estimate" }, intersectionWords(row)) : "",
     el("p", { class: `verdict ${tone}` }, title),
     el("p", { class: "note" }, [detail, guideline(row)].filter(Boolean).join(" ")),
     volume && data.l[row] ? bar(volume, data.l[row]) : "",
@@ -728,7 +751,10 @@ function showGroup(group, kind = spotKind) {
   }
   shade = null;
   const { spots, line } = page.spots[group];
-  $("spot-note").textContent = `Estimate. ${line}`;
+  // One plain sentence first; the reliability figures sit below in smaller text.
+  const stop = line.indexOf(". ") + 1 || line.length;
+  $("spot-note").textContent = `Estimate: ${line.slice(0, stop)}`;
+  $("spot-detail").textContent = line.slice(stop).trim();
   $("spots").replaceChildren(...spots.map(([row, value, where]) => listItem(row,
     `${number(data.v[row])} vehicles a day (counted ${data.y[row]}) · index ${value} (100 is the city average)`, where)));
   spotRows = spots.map(([row]) => row);
@@ -736,10 +762,13 @@ function showGroup(group, kind = spotKind) {
 }
 
 function showShading(group) {
-  const { fifth, part, percent: inPart, pattern } = page.shading.groups[group];
+  const { fifth, part, percent: inPart, pattern, calls } = page.shading.groups[group];
   shade = SHADES.map(() => new Path2D());
-  page.shading.rows.forEach((row, i) => addLine(shade[Number(fifth[i])], lines[row]));
-  $("spot-note").textContent = `Estimate. Of the main-road stretches in the top fifth for ${GROUP_NAMES[group].toLowerCase()}, ${inPart}% are in the ${part} of the city. ${pattern} Exact spots change between reruns, so none are ranked.`;
+  unsure = new Path2D();
+  page.shading.rows.forEach((row, i) => addLine(fifth[i] === "x" ? unsure : shade[Number(fifth[i])], lines[row]));
+  const where = inPart > 50 ? `mostly in the ${part} of the city` : `more in the ${part} than in any other part of the city`;
+  $("spot-note").textContent = `Estimate: the main roads where ${PEOPLE[group]} are most concentrated are ${where}.`;
+  $("spot-detail").textContent = `${inPart}% of the top fifth is in the ${part}. ${calls} ${pattern} Exact spots change between reruns, so none are ranked.`;
   $("spots").replaceChildren();
   spotRows = [];
   fitCity();
@@ -754,10 +783,16 @@ function fillLists() {
   for (const button of $("kinds").children) {
     button.addEventListener("click", () => showGroup(spotGroup, button.dataset.kind));
   }
-  const { model, rule, random, drew } = page.compared;
-  $("test-result").textContent = `The AI ${drew ? "drew with" : "beat"} a simple rule that needs no AI, looking next to streets already counted over: in testing ${model}% against ${rule}% of picks were over the guideline${drew ? ", too close to call" : ""}. Random picks: ${random}%.`;
+  const { model, neighbour, counts, random, drew, first } = page.compared;
+  const verdictWords = drew.length === 2
+    ? "The AI drew with both rules: the differences are too small to call, partly because the test is small."
+    : drew.length ? "The AI did not clearly beat both rules." : "The AI beat both rules.";
+  $("test-result").textContent = `On counts locked away until the end, ${model}% of the AI's top picks were over the guideline. Two rules that need no AI managed ${counts}% (read the intersection count, else look next door) and ${neighbour}% (look next to streets already over). Random picks: ${random}%. ${verdictWords} The locked counts were scored twice because of a data bug; the first time the AI got ${first}%.`;
+  $("area-result").textContent = page.area;
+  $("ceiling").textContent = `No method can be certain: when the city recounts a local street it found over, within six months, it is over again ${page.over_again}% of the time.`;
   $("next").replaceChildren(...page.next.map((row) => listItem(row, [
     `${NO_COUNT}.`,
+    intersectionWords(row),
     besideRows.has(row) ? "Next block counted over." : "",
     chanceWords(row),
   ].filter(Boolean).join(" "))));
@@ -838,6 +873,7 @@ async function start() {
   $("headline").textContent = page.headline;
   $("details").textContent = page.details;
   $("downloaded").textContent = page.downloaded;
+  $("trips").textContent = page.trips;
   for (const span of document.querySelectorAll(".recent-year")) span.textContent = page.recent_year;
   fillLists();
   listenToSearch();

@@ -1,4 +1,6 @@
-"""Turn the raw City files into the three tables in CONTRACT.md: roads, hoods and counts."""
+"""Turn the raw City files into the tables in CONTRACT.md: roads, hoods, counts and rides."""
+
+import zipfile
 
 import geopandas as gpd
 import numpy as np
@@ -80,6 +82,46 @@ MIN_ARTERIAL_VOLUME = 500
 MIN_VOLUME = 10
 
 
+# Autumn weekdays, 6 to 10 in the morning: the rides most like a trip to work.
+RIDE_MONTHS = ["09", "10", "11"]
+RIDE_HOURS = (6, 9)
+
+
+def build_rides(path):
+    """Real ride-hail trips between wards: how many, how long (minutes) and how far (km)."""
+    parts = []
+    columns = ["dt", "pickup_hr", "pickup_ward", "dropoff_ward", "trips_total",
+               "duration_avg", "distance_avg"]  # fmt: skip
+    with zipfile.ZipFile(path) as archive:
+        for month in RIDE_MONTHS:
+            file = archive.open(f"trips_2025{month}.csv")
+            for d in pd.read_csv(file, usecols=columns, chunksize=400_000):
+                d = d[d.pickup_hr.str[11:13].astype(int).between(*RIDE_HOURS)]
+                d = d[pd.to_datetime(d.dt).dt.day_of_week < 5]
+                d = d.assign(minutes=d.trips_total * d.duration_avg,
+                             km=d.trips_total * d.distance_avg)  # fmt: skip
+                wards = ["pickup_ward", "dropoff_ward"]
+                parts.append(d.groupby(wards)[["trips_total", "minutes", "km"]].sum())
+    rides = pd.concat(parts).groupby(level=[0, 1]).sum().reset_index()
+    for column, source in (("from_ward", "pickup_ward"), ("to_ward", "dropoff_ward")):
+        # Wards look like "10 - Spadina-Fort York"; trips leaving the city have no number.
+        rides[column] = pd.to_numeric(rides[source].str.extract(r"^(\d\d) ")[0])
+    rides = rides.dropna(subset=["from_ward", "to_ward"])
+    rides = rides.assign(trips=rides.trips_total, minutes=rides.minutes / rides.trips_total,
+                         km=rides.km / rides.trips_total)  # fmt: skip
+    columns = ["from_ward", "to_ward", "trips", "minutes", "km"]
+    return rides[columns].astype({"from_ward": int, "to_ward": int}).reset_index(drop=True)
+
+
+def ward_of(hoods, wards):
+    """The ward number that holds (or is nearest to) a point inside each neighbourhood."""
+    wards = wards.to_crs(CRS_METRES)
+    wards = wards.assign(ward=wards["AREA_SHORT_CODE"].astype(int))[["ward", "geometry"]]
+    points = gpd.GeoDataFrame(geometry=hoods.representative_point(), crs=hoods.crs)
+    joined = gpd.sjoin_nearest(points, wards)
+    return joined[~joined.index.duplicated()].ward.reindex(hoods.index)
+
+
 def build_counts(midblock, roads):
     """One row per counted road segment with a believable average weekday volume.
 
@@ -135,6 +177,10 @@ OCCUPATION = (
     "Total - Labour force aged 15 years and over by occupation - Broad category - "
     "National Occupational Classification (NOC) 2021 - 25% sample data"
 )
+DESTINATION = (
+    "Total - Commuting destination for the employed labour force aged 15 years and over "
+    "with a usual place of work - 25% sample data"
+)
 COMMUTE = (
     "Total - Main mode of commuting for the employed labour force aged 15 years and over "
     "with a usual place of work or no fixed workplace address - 25% sample data"
@@ -150,6 +196,11 @@ CENSUS_COLUMNS = {
     "workers": [(LABOUR, "Employed")],
     "drivers": [(COMMUTE, "Car, truck or van - as a driver")],
     "occupation_total": [(OCCUPATION, "All occupations")],
+    # Workers with a usual workplace, and those whose workplace is inside Toronto.
+    "commuters": [(DESTINATION, DESTINATION)],
+    "commute_in_city": [
+        (DESTINATION, "Commute within census subdivision (CSD) of residence")
+    ],
     "g_students": [(AGE, "15 to 19 years"), (AGE, "20 to 24 years")],
     "g_seniors": [(AGE, "65 years and over")],
     "g_finance": [(OCCUPATION, "1 Business, finance and administration occupations")],
@@ -254,7 +305,11 @@ def main():
         jobs_old,
         roads,
     )
+    hoods["ward"] = ward_of(hoods, gpd.read_file(RAW / "wards.geojson"))
     hoods.to_parquet(PROCESSED / "hoods.parquet", index=False)
+    rides = build_rides(RAW / "rides_2025.zip")
+    rides.to_parquet(PROCESSED / "rides.parquet", index=False)
+    print(f"rides.parquet: {rides.trips.sum()} morning trips between wards")
     print(
         f"hoods.parquet: {len(hoods)} areas, jobs {hoods['jobs'].sum():.0f} "
         f"(source {jobs_old.sum():.0f}), drivers {hoods['drivers'].sum()}"

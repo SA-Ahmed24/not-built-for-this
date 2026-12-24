@@ -3,9 +3,14 @@
  "files": {
   "centreline.csv": "2026-12-23",
   "midblock_counts.csv": "2026-12-23",
+  "midblock_history.csv": "2026-12-24",
+  "intersections_2010s.csv": "2026-12-24",
+  "intersections_2020s.csv": "2026-12-24",
   "neighbourhoods.geojson": "2026-12-23",
   "neighbourhoods_140.geojson": "2026-12-23",
   "census_profiles.xlsx": "2026-12-23",
-  "jobs_2011.xlsx": "2026-12-23"
+  "jobs_2011.xlsx": "2026-12-23",
+  "rides_2025.zip": "2026-12-24",
+  "wards.geojson": "2026-12-24"
  }
 }

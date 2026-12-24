@@ -20,6 +20,20 @@ FILES = {
         "traffic-volumes-midblock-vehicle-speed-volume-and-classification-counts",
         "svc_most_recent_summary_data.csv",
     ),
+    # Every past street count, not only the latest: shows how well two city counts agree.
+    "midblock_history.csv": (
+        "traffic-volumes-midblock-vehicle-speed-volume-and-classification-counts",
+        "svc_summary_data.csv",
+    ),
+    # Cars turning at each intersection in 15-minute steps, about 150 MB together.
+    "intersections_2010s.csv": (
+        "traffic-volumes-at-intersections-for-all-modes",
+        "tmc_raw_data_2010_2019.csv",
+    ),
+    "intersections_2020s.csv": (
+        "traffic-volumes-at-intersections-for-all-modes",
+        "tmc_raw_data_2020_2029.csv",
+    ),
     "neighbourhoods.geojson": ("neighbourhoods", "Neighbourhoods - 4326.geojson"),
     # The 140 areas used before 2022. Needed to move the jobs figures to the 158 areas.
     "neighbourhoods_140.geojson": (
@@ -28,6 +42,9 @@ FILES = {
     ),
     "census_profiles.xlsx": ("neighbourhood-profiles", "neighbourhood-profiles-2021-158-model"),
     "jobs_2011.xlsx": ("wellbeing-toronto-economics", "wellbeing-toronto-economics"),
+    # Real Uber and Lyft trips between the 25 wards: the check on where our drivers go.
+    "rides_2025.zip": ("private-transportation-companies-summary-and-trip-data", "trips_2025.zip"),
+    "wards.geojson": ("city-wards", "City Wards Data - 4326.geojson"),
 }
 
 

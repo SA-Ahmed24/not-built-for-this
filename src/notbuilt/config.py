@@ -26,3 +26,8 @@ ROAD_CLASSES = [
     "Collector",
     "Local",
 ]
+
+# The city's guideline in vehicles a day, from its Road Classification System (see CONTRACT.md).
+LIMITS = {"Local": 2500, "Collector": 8000}
+# Counts before this are shown as old: the street may have changed since.
+RECENT_YEAR = 2015

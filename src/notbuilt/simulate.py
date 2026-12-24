@@ -16,11 +16,13 @@ from scipy.stats import spearmanr
 from notbuilt import config
 from notbuilt.network import GATEWAY_WEIGHT, POINTS_PER_HOOD, build_places, load_city, make_graph
 
-# Interest in a destination fades as exp(-0.08 * minutes), so 10 minutes further is
-# chosen under half as often. Chosen by reasoning, not fitted to counts.
-DECAY_PER_MINUTE = 0.08
-# Round assumptions, not data, for cars crossing the city edge.
-OUTBOUND_SHARE = 0.20  # share of resident drivers who work outside the city
+# Interest in an in-city job fades as exp(-0.16 * free-flow minutes). Two checks disagree:
+# census commute times point to about 0.08, real ride-hail trips to 0.24 (rides are shorter
+# hops than commutes). This is the midpoint. validate_trips.py shows both.
+DECAY_PER_MINUTE = 0.16
+# Trips that cross the city edge are long by nature, and rides say nothing about them.
+EDGE_DECAY = 0.08
+# A round assumption, not data.
 INBOUND_PER_RESIDENT = 0.35  # cars coming in from outside, per resident driver
 
 VARIED_ROUNDS = 20
@@ -94,27 +96,49 @@ def travel_minutes(net, places):
     return np.vstack(batches)
 
 
-def gravity_trips(minutes, places):
+def gravity_trips(minutes, places, decay=DECAY_PER_MINUTE):
     """Gravity model: trips[home, destination] in cars per day, one way.
 
     Busy destinations pull more trips, far ones fewer.
     """
     hood = places["hood"] >= 0
-    pull = np.exp(-DECAY_PER_MINUTE * minutes)  # unreachable (inf) becomes 0
+    pull = np.exp(-decay * minutes)  # unreachable (inf) becomes 0
+    edge = np.exp(-EDGE_DECAY * minutes)
     jobs = np.where(hood, places["jobs"], 0.0)
     gate = places["gate_weight"]
 
-    def split(cars, attraction):
+    def split(cars, attraction, pull):
         weight = pull * attraction
         total = weight.sum(axis=1, keepdims=True)
         return cars[:, None] * np.divide(weight, total, out=np.zeros_like(weight), where=total > 0)
 
     residents = np.where(hood, places["drivers"], 0.0)
-    trips = split(residents * (1 - OUTBOUND_SHARE), jobs)
-    trips += split(residents * OUTBOUND_SHARE, gate)
+    trips = split(residents * (1 - places["outbound"]), jobs, pull)
+    trips += split(residents * places["outbound"], gate, edge)
     incoming = INBOUND_PER_RESIDENT * residents.sum() * gate / gate.sum()
-    trips += split(incoming, jobs)
+    trips += split(incoming, jobs, edge)
     return trips
+
+
+def like_rides(trips, places, rides):
+    """The same trips, with in-city drivers sent between wards the way real rides go.
+
+    Used only to see how much the audience estimate depends on our guess about who goes where.
+    """
+    home = np.flatnonzero(places["hood"] >= 0)
+    ward = places["ward"][home] - 1
+    pair = (ward[:, None], ward[None, :])
+    inside = np.ix_(home, home)
+    ours, real = np.zeros((25, 25)), np.zeros((25, 25))
+    np.add.at(ours, pair, trips[inside])
+    real[rides.from_ward - 1, rides.to_ward - 1] = rides.trips
+    for table in (ours, real):  # each row becomes shares of that home ward's trips
+        total = table.sum(axis=1, keepdims=True)
+        np.divide(table, total, out=table, where=total > 0)
+    factor = np.divide(real, ours, out=np.zeros_like(ours), where=ours > 0)
+    changed = trips.copy()
+    changed[inside] = trips[inside] * factor[pair]
+    return changed
 
 
 def one_varied_round(job):
@@ -217,7 +241,9 @@ def main():
         config.PROCESSED / "flows.parquet", index=False
     )
     save_hood_flows("hood_flows.parquet", ids, hood_ids, {"flow": by_hood})
-    checks = {"varied_routes": varied, "new_starts": new_starts}
+    rides = pd.read_parquet(config.PROCESSED / "rides.parquet")
+    real_rides = drive(net, places, like_rides(trips, places, rides), net["minutes"])
+    checks = {"varied_routes": varied, "new_starts": new_starts, "real_rides": real_rides}
     save_hood_flows("hood_flows_check.parquet", ids, hood_ids, checks)
 
     length_m = roads.length_m.to_numpy()
@@ -225,7 +251,8 @@ def main():
         "notes": NOTES,
         "assumptions": {
             "decay_per_minute": DECAY_PER_MINUTE,
-            "outbound_share": OUTBOUND_SHARE,
+            "edge_decay_per_minute": EDGE_DECAY,
+            "outbound_share": "each neighbourhood's own census share",
             "inbound_per_resident_driver": INBOUND_PER_RESIDENT,
             "gateway_weight": GATEWAY_WEIGHT,
             "points_per_neighbourhood": POINTS_PER_HOOD,

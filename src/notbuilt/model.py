@@ -1,7 +1,8 @@
 """Estimate average weekday vehicles on every road, including those the city never counted.
 
-The model learns from about 14,000 counted segments. The hard part is not the model but an honest
-error figure: see `make_folds` for how it is tested and `range_factors` for the 80% range.
+The model learns from about 14,000 counted segments. It may look at three things: facts about the
+road, counts on other roads nearby, and the city's intersection counts. A road's own street count
+is always hidden while that road is being tested.
 """
 
 import json
@@ -10,12 +11,23 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 from pyproj import Transformer
+from scipy.spatial import cKDTree
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.inspection import permutation_importance
-from sklearn.model_selection import GroupKFold
+from sklearn.model_selection import GroupKFold, KFold
 from threadpoolctl import threadpool_limits
 
-from notbuilt.config import CRS_LATLON, CRS_METRES, PROCESSED, REPORTS, ROAD_CLASSES, SEED
+from notbuilt.config import (
+    CRS_LATLON,
+    CRS_METRES,
+    LIMITS,
+    PROCESSED,
+    RECENT_YEAR,
+    REPORTS,
+    ROAD_CLASSES,
+    SEED,
+)  # fmt: skip
+from notbuilt.exam import locked_quarter
 from notbuilt.network import split_overpasses
 
 # Counts span 1993 to 2026. Uncounted roads are predicted for the last complete year of data.
@@ -23,12 +35,11 @@ PREDICT_YEAR = 2025
 DOWNTOWN_LONLAT = (-79.3817, 43.6487)  # King St and Bay St, the middle of the financial district
 BLOCK_M = 3000  # side of the map squares held out together
 N_FOLDS = 5
-INNER_FOLDS = 3  # used inside the training data to measure the usual error
 COVERAGE = 0.80  # the share of roads whose true count should fall inside low..high
 THREADS = 4  # as fast as using them all, and leaves the computer usable
 
 # Boosted trees: many small decision trees, each correcting the ones before it. Early stopping is
-# off because it would tune itself on a random split, which leaks (see make_folds).
+# off because it would tune itself on a random split, which would peek at the answers.
 TREES = {
     "max_iter": 200, "max_leaf_nodes": 16, "learning_rate": 0.05,
     "early_stopping": False, "random_state": SEED,
@@ -38,13 +49,16 @@ TREES = {
 # in that road class to have checked the range properly. Every other uncounted road is `low`.
 MEDIUM_MAX_FACTOR = 2.0
 MEDIUM_MIN_COUNTS = 500
+MIN_GROUP = 50  # with fewer counts than this, use the range of the whole road class
+
+NEAREST = 5  # how many surrounding counts to look at
+NEARBY_M = 500  # a count on the same street this close probably describes this road too
+# Counts closer than this are ignored: the other side of a divided road is the same road, and
+# would make the test look better than it is. It also stops a road seeing its own count.
+TWIN_M = 40
+EVIDENCE = ["intersection count", "count on the same street", "road only"]
 
 FLOWS = ["log_flow_nav", "log_flow_varied"]
-FEATURES = [
-    "class_rank", "is_oneway", "length_m", "street_km", "x", "y", "km_downtown",
-    "roads_at_ends_min", "roads_at_ends_max", "best_class_touching",
-    "people_per_km2", "jobs_per_km2", "year",
-]  # fmt: skip
 
 
 def build_features(roads, hoods, flows):
@@ -89,31 +103,92 @@ def build_features(roads, hoods, flows):
 
 
 def load_inputs():
-    """Return roads, model inputs for every road, and the counted roads with their own inputs.
+    """Return every road, the facts the model may use, the counted roads and the corner estimates.
 
-    `counted` lines up with `X`, row by row. Each counted road gets the year it was counted, so
-    the model can learn how traffic changed; every other road gets PREDICT_YEAR.
+    `known` holds the counted roads in the order of counts.parquet, with their facts in `X_known`.
+    Each gets the year it was counted, so the model can learn how traffic changed; every other
+    road gets PREDICT_YEAR.
     """
     roads = gpd.read_parquet(PROCESSED / "roads.parquet")
     hoods = gpd.read_parquet(PROCESSED / "hoods.parquet")
     flows = pd.read_parquet(PROCESSED / "flows.parquet")
     counts = pd.read_parquet(PROCESSED / "counts.parquet")
     # The city joins roads that only cross on a bridge. Undo that before looking at road ends.
-    X_all = build_features(split_overpasses(roads), hoods, flows).assign(year=PREDICT_YEAR)
+    X = build_features(split_overpasses(roads), hoods, flows).assign(year=PREDICT_YEAR)
 
-    facts = roads[["segment_id", "name", "road_class", "official_class"]]
-    counted = counts.merge(facts, on="segment_id", how="left")
+    streets = pd.DataFrame(roads[["segment_id", "name", "road_class", "official_class"]])
+    streets["x"], streets["y"] = X["x"], X["y"]
+    ends = pd.read_parquet(PROCESSED / "intersections.parquet").sort_values("year")
+    ends["log_volume"] = np.log(ends["daily_estimate"])
+    corners = ends.groupby("segment_id").agg(
+        corner_newest=("log_volume", "last"), log_volume=("log_volume", "mean"),
+        corner_year=("year", "last"), corner_ends=("year", "size"),
+    )  # fmt: skip
+    corners = streets.merge(corners, on="segment_id")
+    own = ["segment_id", "corner_newest", "corner_year", "corner_ends"]
+    streets = streets.merge(corners[own], on="segment_id", how="left")
+
     row = pd.Series(roads.index, roads["segment_id"]).loc[counts["segment_id"]]
-    X = X_all.loc[row].assign(year=counts["year"].to_numpy()).reset_index(drop=True)
-    return roads, X_all, counted, X
+    known = streets.loc[row].reset_index(drop=True)
+    known["volume"], known["year"] = counts["daily_volume"], counts["year"]
+    known["log_volume"] = np.log(known["volume"])
+    X_known = X.loc[row].reset_index(drop=True).assign(year=known["year"])
+    return roads, streets, X, known, X_known, corners
 
 
-def make_folds(X, names, n_folds=N_FOLDS):
-    """Split counted roads into train and test so the model cannot copy a neighbour's answer.
+def same_street(streets, sources, value):
+    """What `sources` on the same street say: the closest value, how far away it is, and an average
+    that trusts close ones more. All NaN where the street has none."""
+    closest, metres, average = np.full((3, len(streets)), np.nan)
+    xy, there = streets[["x", "y"]].to_numpy(), sources[["x", "y"]].to_numpy()
+    value = np.asarray(value)
+    by_name = sources.groupby("name").indices
+    for name, rows in streets.groupby("name").indices.items():
+        if name == "Unnamed" or name not in by_name:
+            continue
+        k = range(1, min(NEAREST, len(by_name[name])) + 1)
+        distance, which = cKDTree(there[by_name[name]]).query(xy[rows], k=k)
+        values = value[by_name[name]][which]
+        distance = np.where(distance < TWIN_M, np.inf, distance)  # see TWIN_M
+        ok = np.isfinite(distance).any(axis=1)
+        rows, distance, values = rows[ok], distance[ok], values[ok]
+        first = distance.argmin(axis=1)[:, None]
+        closest[rows] = np.take_along_axis(values, first, axis=1)[:, 0]
+        metres[rows] = np.take_along_axis(distance, first, axis=1)[:, 0]
+        trust = 1 / (distance + 100) ** 2  # 100 m keeps one very close count from deciding alone
+        average[rows] = (values * trust).sum(axis=1) / trust.sum(axis=1)
+    return closest, metres, average
 
-    Two pieces of one street carry nearly the same cars. A random split puts one in training and
-    the other in the test, which flatters the model. So we hide whole 3 km map squares, and also
-    drop every street name in the test from training, because long streets cross many squares.
+
+def look_around(streets, sources, usual, prefix):
+    """Turn one kind of count into inputs, always compared with the usual count of its class."""
+    busier = (sources["log_volume"] - sources["road_class"].map(usual)).to_numpy()
+    closest, metres, average = same_street(streets, sources, busier)
+    distance, which = cKDTree(sources[["x", "y"]]).query(streets[["x", "y"]], k=2 * NEAREST)
+    allowed = distance >= TWIN_M
+    use = allowed & (allowed.cumsum(axis=1) <= NEAREST)
+    around = (busier[which] * use).sum(axis=1) / use.sum(axis=1)
+    columns = {"same": closest, "same_m": metres, "same_average": average, "around": around}
+    return pd.DataFrame({f"{prefix}_{k}": v for k, v in columns.items()}, index=streets.index)
+
+
+def add_evidence(X, streets, known, corners):
+    """Add what counts say. `known` must not include any street count that should stay hidden."""
+    usual = known.groupby("road_class")["log_volume"].median()
+    f = pd.concat([X, look_around(streets, known, usual, "street")], axis=1)
+    if corners is not None:
+        f = pd.concat([f, look_around(streets, corners, usual, "corner")], axis=1)
+        f["corner_here"] = streets["corner_newest"] - streets["road_class"].map(usual)
+        f[["corner_year", "corner_ends"]] = streets[["corner_year", "corner_ends"]]
+    return f
+
+
+def area_folds(X, names, n_folds=N_FOLDS):
+    """Folds for "no street counts nearby": none anywhere near the tested road.
+
+    We hide whole 3 km map squares, and also drop every street name in the test from training,
+    because long streets cross many squares. Intersection counts stay visible: they are a separate
+    survey, and in real use we have them there.
     """
     squares = block_ids(X["x"], X["y"])
     folds = GroupKFold(n_folds, shuffle=True, random_state=SEED).split(X, groups=squares)
@@ -125,140 +200,144 @@ def block_ids(x, y):
     return np.array([f"{a:.0f}_{b:.0f}" for a, b in zip(x // BLOCK_M, y // BLOCK_M, strict=True)])
 
 
-def range_factors(errors, classes):
-    """How far to stretch each class's estimate so that 80% of true counts fall inside.
-
-    This is conformal calibration: collect the errors made on roads the model had not seen, sort
-    them, and take the size that covers 80%. Errors are in logs, so the answer is a factor:
-    2.0 means the range runs from half the estimate to double it.
-    """
-    factors = {}
-    for name, e in pd.Series(np.abs(errors)).groupby(np.asarray(classes)):
-        rank = min(int(np.ceil((len(e) + 1) * COVERAGE)), len(e))  # +1 corrects small samples
-        factors[name] = float(np.exp(np.sort(e)[rank - 1]))
-    return factors
+def evidence(inputs):
+    """The best thing we know about each road. Errors differ a lot between the three."""
+    corner = inputs.get("corner_year", pd.Series(np.nan, inputs.index)) >= RECENT_YEAR
+    near = inputs["street_same_m"] <= NEARBY_M
+    choices = ["intersection count", "count on the same street"]
+    return pd.Series(np.select([corner, near], choices, "road only"), inputs.index)
 
 
-def fit(X, y, names):
-    """Fit on all the data given, and measure the usual error on parts hidden from the model.
-
-    Testing calls this on training folds alone, so nothing about the test roads can slip in.
-    """
-    errors = np.empty(len(y))
-    for train, test in make_folds(X, names, INNER_FOLDS):
-        inner = HistGradientBoostingRegressor(**TREES).fit(X.iloc[train], y[train])
-        errors[test] = y[test] - inner.predict(X.iloc[test])
-    return HistGradientBoostingRegressor(**TREES).fit(X, y), errors
-
-
-def validate(X, y, classes, names):
-    """Predict every counted road from a model that never saw it. Returns a table and the models."""
-    out = pd.DataFrame({"actual": y, "road_class": classes})
-    models = []
-    for number, (train, test) in enumerate(make_folds(X, names)):
-        model, errors = fit(X.iloc[train], y[train], names[train])
-        factors = range_factors(errors, classes[train])
-        median = pd.Series(y[train]).groupby(classes[train]).median()
-        out.loc[test, "fold"] = number
-        out.loc[test, "model"] = model.predict(X.iloc[test])
-        out.loc[test, "factor"] = pd.Series(classes[test]).map(factors).to_numpy()
-        # The baseline to beat: guess the middle count of the road's class.
-        out.loc[test, "class_median"] = pd.Series(classes[test]).map(median).to_numpy()
-        models.append((model, test))
-    return out, models
+def nearby_facts(streets, known):
+    """How far the nearest counts are, and how full the same street is next door (count / limit).
+    Not inputs: exam.py uses the distances, and the load is the simple rule the model must beat."""
+    limit = known["official_class"].map(LIMITS)
+    limited = known[limit.notna()]
+    load, metres, _ = same_street(streets, limited, limited["volume"] / limit[limit.notna()])
+    distance = cKDTree(known[["x", "y"]]).query(streets[["x", "y"]], k=NEAREST)[0]
+    return pd.DataFrame(
+        {
+            "same_m": metres,
+            "any_m": np.where(distance < TWIN_M, np.inf, distance).min(axis=1),
+            "neighbour_load": np.where(metres <= NEARBY_M, load, np.nan),
+        },
+        index=streets.index,
+    )
 
 
-def score(actual, predicted):
-    """Error figures for one set of held-out predictions. Both inputs are log vehicles."""
-    miss = actual - predicted
-    return {
-        "n": len(actual),
-        "median_abs_pct_error": round(float(100 * np.median(np.abs(np.exp(-miss) - 1))), 1),
-        "within_factor_2": round(float((np.abs(miss) <= np.log(2)).mean()), 3),
-        "r2_log": round(float(1 - (miss**2).sum() / ((actual - actual.mean()) ** 2).sum()), 3),
-    }
-
-
-def score_all(held_out, column):
-    """Scores overall and for each road class."""
-    by_class = {n: score(g["actual"], g[column]) for n, g in held_out.groupby("road_class")}
-    return {"All": score(held_out["actual"], held_out[column])} | by_class
-
-
-def coverage(held_out):
-    """Did 80% of the true counts really land inside the range?"""
-    inside = np.abs(held_out["actual"] - held_out["model"]) <= np.log(held_out["factor"])
-    return {
-        "target": COVERAGE,
-        "actual": round(float(inside.mean()), 3),
-        "by_class": inside.groupby(held_out["road_class"]).mean().round(3).to_dict(),
-    }
-
-
-def compare_flows(with_flows, without_flows):
-    """The same test with and without the simulated flows, fold by fold."""
-
-    def error(held_out):
-        return ((held_out["actual"] - held_out["model"]) ** 2).groupby(held_out["fold"]).mean()
-
-    cut = 1 - error(with_flows) / error(without_flows)
-    return {
-        "with_flows": score(with_flows["actual"], with_flows["model"]),
-        "without_flows": score(without_flows["actual"], without_flows["model"]),
-        "squared_error_cut_by_fold": cut.round(3).tolist(),
-    }
-
-
-def importance(models, X, y):
-    """Shuffle one input at a time on held-out roads and see how much worse the model gets."""
-    drops = [
-        permutation_importance(
-            model, X.iloc[test], y[test], scoring="r2", n_repeats=3, random_state=SEED
-        ).importances_mean
-        for model, test in models
+def fit(inputs, y):
+    """Two versions of the same model: one aims at the average, one at the middle value, which
+    ignores odd counts. Their average was slightly better than either."""
+    return [
+        HistGradientBoostingRegressor(**TREES, loss=loss).fit(inputs, y)
+        for loss in ("squared_error", "absolute_error")
     ]
-    ranked = pd.Series(np.mean(drops, axis=0), X.columns).sort_values(ascending=False)
-    return {name: round(float(lost), 4) for name, lost in ranked.items()}
 
 
-def confidence_label(road_class, factors, n_counts):
-    """How far to trust the estimate for uncounted roads of one class. See MEDIUM_MAX_FACTOR."""
-    enough = n_counts.get(road_class, 0) >= MEDIUM_MIN_COUNTS
-    return "medium" if enough and factors[road_class] <= MEDIUM_MAX_FACTOR else "low"
+def estimate(X_known, known, X_new, new, corners, drop=()):
+    """Predict log vehicles for the roads in `new`, using only the street counts in `known`."""
+    seen = add_evidence(X_known, known, known, corners).drop(columns=list(drop))
+    inputs = add_evidence(X_new, new, known, corners).drop(columns=list(drop))
+    models = fit(seen, known["log_volume"])
+    return np.mean([m.predict(inputs) for m in models], axis=0), inputs, models
 
 
-def make_predictions(roads, log_volume, factors, counted, held_out):
+def predict_hidden(X, known, corners, folds, drop=()):
+    """Predict each tested road while its own street count is hidden. One row per tested road."""
+    parts = []
+    for number, (train, test) in enumerate(folds):
+        seen, hidden = known.iloc[train], known.iloc[test]
+        guess, inputs, _ = estimate(X.iloc[train], seen, X.iloc[test], hidden, corners, drop)
+        # The baseline to beat: guess the middle count of the road's class.
+        middle = seen.groupby("road_class")["log_volume"].median()
+        rows = hidden[["segment_id", "name", "road_class", "official_class", "log_volume"]]
+        rows = rows.assign(fold=number, estimate=guess, evidence=evidence(inputs))
+        rows["class_median"] = hidden["road_class"].map(middle)
+        parts.append(pd.concat([rows, nearby_facts(hidden, seen)], axis=1))
+    return pd.concat(parts).sort_index()
+
+
+def range_factors(rows):
+    """How far to stretch an estimate so that 80% of true counts fall inside.
+
+    This is conformal calibration: collect the errors made on roads whose count was hidden, sort
+    them, and take the size that covers 80%. Errors are in logs, so the answer is a factor: 2.0
+    means the range runs from half the estimate to double it. One factor per class and evidence.
+    """
+    miss = (rows["log_volume"] - rows["estimate"]).abs()
+
+    def factor(e):
+        rank = min(int(np.ceil((len(e) + 1) * COVERAGE)), len(e))  # +1 corrects small samples
+        return float(np.exp(np.sort(e)[rank - 1]))
+
+    whole = miss.groupby(rows["road_class"]).agg(factor)
+    groups = miss.groupby([rows["road_class"], rows["evidence"]])
+    big = groups.agg(factor)[groups.size() >= MIN_GROUP]
+    return {(c, e): big.get((c, e), whole[c]) for c in whole.index for e in EVIDENCE}
+
+
+def look_up(factors, rows):
+    """The range factor for each road."""
+    return np.array(
+        [factors[key] for key in zip(rows["road_class"], rows["evidence"], strict=True)]
+    )
+
+
+def score(rows, column="estimate"):
+    """Error figures for hidden roads. Everything is in log vehicles."""
+    miss = (rows["log_volume"] - rows[column]).abs()
+    spread = rows["log_volume"] - rows["log_volume"].mean()
+    return {
+        "n": len(rows),
+        "median_abs_pct_error": round(
+            float(100 * np.median(np.abs(np.exp(rows[column] - rows["log_volume"]) - 1))), 1
+        ),
+        "within_factor_2": round(float((miss <= np.log(2)).mean()), 3),
+        "r2_log": round(float(1 - (miss**2).sum() / (spread**2).sum()), 3),
+    }
+
+
+def score_all(rows, column="estimate"):
+    """Scores overall, for each road class and for each kind of evidence."""
+    groups = [("All", rows), *rows.groupby("road_class"), *rows.groupby("evidence")]
+    return {name: score(g, column) for name, g in groups}
+
+
+def importance(models, inputs, y):
+    """Shuffle one input at a time on hidden roads and see how much worse the model gets."""
+    lost = permutation_importance(models[0], inputs, y, n_repeats=3, random_state=SEED)
+    ranked = pd.Series(lost.importances_mean, inputs.columns).sort_values(ascending=False)
+    return {name: round(float(v), 4) for name, v in ranked.items()}
+
+
+def make_predictions(streets, everywhere, hidden):
     """One row per road, as described in CONTRACT.md.
 
-    Counted roads show what the model said while their part of the city was hidden from it, so
-    comparing predicted with observed is a fair test, not the model repeating an answer.
+    Counted roads show what the model said while their own count was hidden from it, so comparing
+    predicted with observed is a fair test, not the model repeating an answer.
     """
-    n_counts = counted["road_class"].value_counts()
-    labels = {name: confidence_label(name, factors, n_counts) for name in factors}
-    table = pd.DataFrame(
-        {
-            "log_volume": log_volume,
-            "factor": roads["road_class"].map(factors).to_numpy(),
-            "confidence": roads["road_class"].map(labels).to_numpy(),
-        },
-        index=pd.Index(roads["segment_id"], name="segment_id"),
-    )
-    seen = counted["segment_id"]
-    table.loc[seen, "log_volume"] = held_out["model"].to_numpy()
-    table.loc[seen, "factor"] = held_out["factor"].to_numpy()
-    table.loc[seen, "confidence"] = "counted"
-    table["predicted_volume"] = np.exp(table["log_volume"])
-    table["low"] = table["predicted_volume"] / table["factor"]
-    table["high"] = table["predicted_volume"] * table["factor"]
-    table["observed_volume"] = counted.set_index("segment_id")["daily_volume"]
-    columns = ["predicted_volume", "low", "high", "observed_volume", "confidence"]
-    return table[columns].reset_index()
+    factors = range_factors(hidden)
+    table = everywhere.set_index("segment_id")
+    seen = hidden.set_index("segment_id")
+    table.loc[seen.index, ["estimate", "evidence"]] = seen[["estimate", "evidence"]]
+    factor = look_up(factors, table)
+    table["predicted_volume"] = np.exp(table["estimate"])
+    table["low"] = table["predicted_volume"] / factor
+    table["high"] = table["predicted_volume"] * factor
+    table["observed_volume"] = np.exp(seen["log_volume"])
+    enough = table["road_class"].map(hidden["road_class"].value_counts()) >= MEDIUM_MIN_COUNTS
+    table["confidence"] = np.where(enough & (factor <= MEDIUM_MAX_FACTOR), "medium", "low")
+    table.loc[seen.index, "confidence"] = "counted"
+    columns = ["predicted_volume", "low", "high", "observed_volume", "confidence", "evidence"]
+    return table.loc[streets["segment_id"], columns].reset_index()
 
 
 NOTES = [
     "Road class does most of the work: compare the model with the class_median baseline.",
-    "Some of the error is in the counts: many last 1 to 3 days, and some cover one direction only.",
+    "Some of the error is in the counts: many last 1 to 3 days. See recounts in overload.json.",
     "The city chose which roads to count, so uncounted roads may differ in ways we cannot test.",
+    "An intersection count may be newer than the street count it is tested against. That is fair "
+    + "for filling gaps, which is what we do, but it is not a forecast.",
     "Do not quote numbers for expressways or ramps: only 35 expressway counts, and trees cannot "
     + "predict above what they have seen, so Highway 401 is probably far too low.",
     "A simulated flow of zero means the simulation cannot see the street, not that it is empty.",
@@ -267,39 +346,69 @@ NOTES = [
 
 
 def main():
-    roads, X_all, counted, X = load_inputs()
-    y = np.log(counted["daily_volume"].to_numpy())
-    classes, names = counted["road_class"].to_numpy(), counted["name"].to_numpy()
+    _, streets, X_all, known, X, corners = load_inputs()
+    locked = locked_quarter(known["segment_id"])
+    rest = np.flatnonzero(~locked)
 
-    held_out, models = validate(X, y, classes, names)
-    without_flows, _ = validate(X[FEATURES], y, classes, names)
+    def folds_of(split):
+        return [(rest[train], rest[test]) for train, test in split]
 
-    final, errors = fit(X, y, names)
-    factors = range_factors(errors, classes)
-    predictions = make_predictions(roads, final.predict(X_all), factors, counted, held_out)
+    # Every choice was made on `rest`. The locked quarter is only for the last line of this block.
+    single = folds_of(KFold(N_FOLDS, shuffle=True, random_state=SEED).split(rest))
+    area = folds_of(area_folds(X.iloc[rest], known["name"].to_numpy()[rest]))
+    final = [(rest, np.flatnonzero(locked))]
+    tests = {}
+    for name, folds in {"hidden_street": single, "hidden_area": area, "locked": final}.items():
+        rows = predict_hidden(X, known, corners, folds)
+        rows["without_intersections"] = predict_hidden(X, known, None, folds)["estimate"]
+        tests[name] = rows.assign(test=name)
+    no_flows = predict_hidden(X, known, corners, single, FLOWS)
+    pd.concat(tests.values()).to_parquet(PROCESSED / "exam.parquet", index=False)
+
+    # The exam is over: now use every count.
+    whole = KFold(N_FOLDS, shuffle=True, random_state=SEED).split(known)
+    hidden = predict_hidden(X, known, corners, whole)
+    guess, inputs, _ = estimate(X, known, X_all, streets, corners)
+    everywhere = streets[["segment_id", "road_class"]].assign(
+        estimate=guess, evidence=evidence(inputs)
+    )
+    predictions = make_predictions(streets, everywhere, hidden)
     predictions.to_parquet(PROCESSED / "predictions.parquet", index=False)
 
-    scores = {name: score_all(held_out, name) for name in ("model", "class_median")}
-    best, plain = scores["model"]["All"], scores["class_median"]["All"]
+    _, inputs, models = estimate(
+        *(part.iloc[rest] for part in (X, known)), X[locked], known[locked], corners
+    )
+    exam = tests["locked"]
+    factors = range_factors(tests["hidden_street"])
+    miss = (exam["log_volume"] - exam["estimate"]).abs()
+    inside = miss <= np.log(look_up(factors, exam))
+    best, plain = score(exam), score(exam, "class_median")
+    columns = ["estimate", "without_intersections", "class_median"]
     report = {
         "headline": (
-            f"On streets and map squares hidden from the model, the middle error was "
+            f"On {len(exam):,} counted roads locked away until the end, the middle error was "
             f"{best['median_abs_pct_error']:.0f}% and {100 * best['within_factor_2']:.0f}% of "
             f"estimates were within a factor of 2 of the count. Guessing the middle count of each "
             f"road class gives {plain['median_abs_pct_error']:.0f}% and "
             f"{100 * plain['within_factor_2']:.0f}%."
         ),
         "notes": NOTES,
-        "counted_roads": len(counted),
-        "uncounted_roads": len(roads) - len(counted),
-        "test_on_hidden_squares": scores,
-        "range_80": coverage(held_out)
-        | {"factor_by_class": {k: round(v, 2) for k, v in factors.items()}},
-        "do_simulated_flows_help": compare_flows(held_out, without_flows),
-        "r2_lost_if_shuffled": importance(models, X, y),
+        "counted_roads": len(known),
+        "uncounted_roads": len(streets) - len(known),
+        "tests": {name: {c: score_all(rows, c) for c in columns} for name, rows in tests.items()},
+        "range_80": {
+            "target": COVERAGE,
+            "actual": round(float(inside.mean()), 3),
+            "by_class": inside.groupby(exam["road_class"]).mean().round(3).to_dict(),
+        },
+        "do_simulated_flows_help": {
+            "with_flows": score(tests["hidden_street"]), "without_flows": score(no_flows),
+        },
+        "r2_lost_if_shuffled": importance(models, inputs, exam["log_volume"]),
         "confidence_counts": predictions["confidence"].value_counts().to_dict(),
+        "evidence_counts": predictions["evidence"].value_counts().to_dict(),
         "predict_year": PREDICT_YEAR,
-    }
+    }  # fmt: skip
     REPORTS.mkdir(exist_ok=True)
     (REPORTS / "model.json").write_text(json.dumps(report, indent=1))
     print(json.dumps(report, indent=1))

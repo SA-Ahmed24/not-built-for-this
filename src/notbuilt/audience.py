@@ -205,6 +205,44 @@ def rank(pool, tables, shares):
     return groups, stability
 
 
+def check_calls(base, others, arterial_ids):
+    """Does each road stay on the same side of 100 when the simulated drivers change?
+
+    We cannot measure the index against real drivers, so this is agreement between our own
+    guesses, not accuracy. others must include "real_rides". Returns a yes/no column per group
+    for audience.parquet and the share of main roads that keep their call.
+    """
+    base = base.set_index("segment_id")
+    others = {name: t.set_index("segment_id").reindex(base.index) for name, t in others.items()}
+    main = base.reliable & base.index.isin(arterial_ids)
+    holds, summary = {}, {}
+    for group in DENOMINATORS:
+        column = f"{group}_index"
+        above = base[column] > 100
+        same = {
+            name: ((t[column] > 100) == above) & t[column].notna() for name, t in others.items()
+        }
+        holds[f"{group}_holds"] = base.reliable & pd.DataFrame(same).all(axis=1)
+        rides = others["real_rides"][column]
+        p, q = above[main].mean(), (rides[main] > 100).mean()
+        rides_share = same["real_rides"][main].mean()
+        every = holds[f"{group}_holds"][main].mean()
+        summary[group] = {
+            "main_road_segments": int(main.sum()),
+            "same_call_with_real_rides": round(float(rides_share), 3),
+            "same_call_by_luck": round(float(p * q + (1 - p) * (1 - q)), 3),
+            "same_call_in_every_rerun": round(float(every), 3),
+            "median_index_change_with_real_rides": round(
+                float((rides - base[column])[main].abs().median()), 1
+            ),
+            "line": (
+                f"Above or below the city average: {rides_share:.0%} of main road stretches keep "
+                f"that call when drivers go where real rides go, {every:.0%} in every rerun."
+            ),
+        }
+    return holds, summary
+
+
 def stability_note(stability):
     """The stability table in one sentence, so no reader has to dig for it."""
     runs = [run for group in stability.values() for run in group.values()]
@@ -227,6 +265,11 @@ NOTES = [
     "Some City counts cover one direction only, and many are a few days long or years old.",
     ("stability compares the published run with simulated drivers taking varied routes, and with "
      "different random start points. It shows sensitivity to those choices, not accuracy."),
+    ("No one has true driver data per road, so the index has no accuracy score. calls compares "
+     "it with a version where drivers cross between wards like real ride-hail trips. Show a "
+     "road as above or below average only where <group>_holds is true in audience.parquet."),
+    ("The ride swap only moves trips between wards. Census shares, routes and choices within a "
+     "ward stay ours, so high agreement does not show the index is right."),
 ]
 
 
@@ -240,14 +283,13 @@ def main():
     hood_flows = pd.read_parquet(config.PROCESSED / "hood_flows.parquet")
     result = audience_index(ids, hood_flows, hoods)
     result["top_hoods"] = top_hoods(ids, hood_flows, hoods)
-    result.to_parquet(config.PROCESSED / "audience.parquet", index=False)
-
     tables = {"base": result}
     check = pd.read_parquet(config.PROCESSED / "hood_flows_check.parquet")
-    for name in ["varied_routes", "new_starts"]:
+    for name in ["varied_routes", "new_starts", "real_rides"]:
         flows = check.rename(columns={name: "flow"})[["segment_id", "hood_id", "flow"]]
         flows = flows[flows.flow >= MIN_HOOD_FLOW]
         tables[name] = audience_index(ids, flows, hoods)
+    rides = tables.pop("real_rides")  # a different trip table, not a rerun of ours
 
     shares = {g: hoods[f"g_{g}"].sum() / hoods[d].sum() for g, d in DENOMINATORS.items()}
     pool = counted_arterials()
@@ -257,6 +299,15 @@ def main():
     for group, found in groups.items():
         found["pattern"] = pattern(tables, arterial_ids, group)
         found["pattern_line"] = found["pattern"]["line"]
+
+    others = {"varied_routes": tables["varied_routes"], "new_starts": tables["new_starts"],
+              "real_rides": rides}  # fmt: skip
+    holds, calls = check_calls(result, others, arterial_ids)
+    for group, found in groups.items():
+        found["calls"] = calls[group]
+        found["calls_line"] = calls[group]["line"]
+    result = result.join(pd.DataFrame(holds).reset_index(drop=True))
+    result.to_parquet(config.PROCESSED / "audience.parquet", index=False)
     report = {
         "rule": (
             f"Arterial roads counted since {COUNTED_SINCE} with a trustworthy mix, ranked by "
@@ -271,7 +322,8 @@ def main():
 
     print(f"{int(result.reliable.sum())} of {len(result)} segments reliable")
     for group, found in groups.items():
-        print(group, found["differ_from_busiest"], found["pattern"])
+        print(group, found["differ_from_busiest"], found["pattern"]["top_fifth_that_stays"],
+              calls[group])  # fmt: skip
 
 
 if __name__ == "__main__":

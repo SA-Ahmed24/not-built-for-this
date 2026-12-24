@@ -87,6 +87,15 @@ def test_neighbourhood_belongs_to_the_stretch_not_the_street(site, ids):
     assert len(seen) > 1
 
 
+def test_intersection_estimates_only_where_there_is_no_street_count(site):
+    found = site["page"]["intersection"]
+    assert found
+    for row, (volume, year) in found.items():
+        assert site["map"]["v"][int(row)] == 0
+        assert volume > 0
+        assert 1990 < year < 2100
+
+
 def test_counted_but_unusable_is_not_called_never_counted(site, ids):
     rows = site["page"]["unusable"]
     assert 219 in set(ids.iloc[rows])  # Donlea Dr: counted on a weekend only

@@ -48,13 +48,14 @@ label { display: block; font-weight: 800; font-size: 18px; margin-bottom: 6px; }
 #suggestions li { padding: 10px 14px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; }
 #suggestions li small { color: var(--soft); text-align: right; }
 #suggestions li[aria-selected="true"], #suggestions li:hover { background: #222c38; box-shadow: inset 4px 0 var(--text); }
-#search-status { margin: 6px 0 0; color: var(--soft); }
+#search-status { margin: 6px 0 0; color: var(--soft); overflow-wrap: anywhere; }
 #search-status:empty { margin: 0; }
 
 .legend { display: flex; flex-direction: column; gap: 3px; color: var(--soft); font-size: 13px; }
 .key { display: inline-block; width: 24px; height: 2px; margin-right: 8px; vertical-align: middle; background: #66717f; }
 .key.over { height: 6px; background: var(--over); }
 .key.within { background: var(--within); }
+.key.estimated { height: 0; background: none; border-top: 2px dashed #d5dbe3; }
 
 #card { border-top: 1px solid var(--line); margin-top: 16px; }
 #card h2 { font-size: 26px; margin-bottom: 0; }
@@ -71,6 +72,7 @@ label { display: block; font-weight: 800; font-size: 18px; margin-bottom: 6px; }
 .bar .mark { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1px; background: var(--text); }
 .bar .mark span { position: absolute; top: 26px; white-space: nowrap; font-size: 12px; color: var(--soft); transform: translateX(-50%); }
 .note { color: var(--soft); font-size: 14px; }
+.estimate { border-left: 3px dashed var(--soft); padding-left: 10px; }
 .mix { margin: 0; padding: 0; list-style: none; }
 .mix li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px solid var(--line); }
 
@@ -93,6 +95,7 @@ label { display: block; font-weight: 800; font-size: 18px; margin-bottom: 6px; }
 .ramp i:nth-of-type(3) { height: 7px; background: #9377cc; }
 .ramp i:nth-of-type(4) { height: 9px; background: #c3adee; }
 .ramp i:nth-of-type(5) { height: 11px; background: #fff; }
+.ramp .unsure { height: 0; background: none; border-top: 3px dashed #8a929c; flex: none; }
 .list { list-style: none; padding: 0; counter-reset: item; }
 .list li { position: relative; margin-bottom: 4px; padding-left: 30px; counter-increment: item; }
 .list li::before { content: counter(item) "."; position: absolute; left: 0; top: 6px; color: var(--soft); }

@@ -1,4 +1,38 @@
-# Independent review, 24 December 2026
+# Version 2 review, 24 December 2026
+
+Reviewer: Batman, one of the AI agents on the team. Covers only what changed since version 1. The intersection and ride checks used separate code on the raw city files.
+
+## Found and fixed
+
+| Severity | Problem | Evidence | Fix |
+|---|---|---|---|
+| Must fix | Some side streets were given the main road's traffic where roads meet diagonally | Faircroft Blvd showed 37,600 vehicles a day, which is Kingston Rd. 108 segments looked affected, 71 of them with no street count | Intersections with unclear sides are dropped, using road shape only (691 of 5,311). Model rebuilt, locked streets scored a second time, both results reported |
+| Must fix | "60 against 23" left out the simple rule that did better, and wrongly said "nobody has counted" | 98 of the model's 100 picks had an intersection count. Reading that count with no AI now finds 71, the model 61 | Both numbers shown, and the text says the simple rule did better |
+| Must fix | The locked streets were picked by row number, so a new download would unlock them | The city dropped one count, and 1,592 tuning streets landed in the locked quarter | Locked streets are listed by id |
+| Must fix | Two local streets still showed main road traffic because the city labelled the sides of the corner differently from the map | Waulron St showed 12,400 vehicles a day, mostly The West Mall, and was on the check-first list. Trio Ave showed 10,500. The reviewer missed Trio Ave at first; the new rule caught it | An estimate and its chance are hidden when a side street has over 3 times the cars of every main road at its corner |
+| Should fix | The 74% trip overlap had nothing to compare with | A guess that ignores distance gets 37% | Shown beside it, with a note that the test wards' scores had been seen |
+
+## Still open
+
+- **Nice to have:** 187 counted intersections have more than 10% of their traffic on a side with no road in the data, often a driveway or lane. Where these streets also have a street count, 86% agree within a factor of 2, against 89% elsewhere.
+- **Nice to have:** the documents mention the tuning score (65%) once, as a lesson beside the locked 62%. It is not a result.
+- **Nice to have:** three quarters of the intersection counts used in the locked test were newer than the street count they were compared with. That is fine for filling gaps, but it is not a forecast.
+
+## Checked and sound
+
+- **The cut-off of 3.** It was chosen after looking at street counts, but it is not a close call: any value from 2.5 to 3.5 hides the same streets, and no uncounted street falls between 1.7 and 8.7. One of the street counts looked at, Blue Jays Way, is a locked street. The rule only affects what is shown, so the test scores did not change.
+- **Turning counts.** Rebuilt from the raw 15-minute rows. All but 7 of 15,560 street legs match, and for those 7 the city's newest count shows no traffic on that side, so an older one is used. That includes one-way streets, T-junctions and diagonals.
+- **Locked streets.** No locked street is in the training rows, the scaling factors or the past misses behind the chances. An early trip-distance sweep did use them. Its results were thrown out, and it changed no decision.
+- **The word "draw".** At 458 picks the model got 62%, the simple rules 52% and 49%, random 6%. Every range for the lead includes zero.
+- **Rides.** 56% and 74% recomputed from the raw ride file. The choice of the middle distance setting is described honestly.
+- **Above or below calls.** The luck baseline is right, and the page calls this agreement, not accuracy.
+- **Page and documents.** Statuses, chances, intersection figures and driver shares match the pipeline. The numbers in the README, LEARN and CONTRIBUTING match the reports.
+- **Clean start.** A fresh install and the full pipeline, before these fixes, ran in the documented order. All 56 tests passed, and all 65 pass on the final files. Ruff is clean, and `pip-audit` found no known problems.
+- **Safety.** No keys, private links or home-folder paths in the files to be committed.
+
+---
+
+# Version 1 review, 24 December 2026
 
 Reviewer: Batman, one of the AI agents on the team. The headline and street-card checks used separate code that does not import the project. The model checks reran the project's own functions. Status is as of the end of the review.
 

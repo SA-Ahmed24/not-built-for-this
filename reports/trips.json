@@ -1,0 +1,19 @@
+{
+ "line": "By destination ward, our simulated drivers now overlap real weekday morning ride-hail trips by 74%, up from 56%, on wards that did not set the distance (we had seen their scores). A guess that ignores distance gets 37%. Our trips average 20 minutes inside the city; census drivers report about 26, so ours may now be somewhat short.",
+ "ride_overlap_if_distance_is_ignored": 0.372,
+ "census_driver_commute_minutes": 26.4,
+ "real_ride_minutes_over_our_minutes": 1.54,
+ "rides": "City of Toronto ride-hail trips, weekdays 6 to 10 am, September to November 2025",
+ "before": {
+  "decay_per_minute": 0.08,
+  "ride_overlap_odd_wards": 0.555,
+  "ride_overlap_even_wards": 0.58,
+  "mean_in_city_drive_minutes": 25.9
+ },
+ "after": {
+  "decay_per_minute": 0.16,
+  "ride_overlap_odd_wards": 0.736,
+  "ride_overlap_even_wards": 0.751,
+  "mean_in_city_drive_minutes": 19.7
+ }
+}

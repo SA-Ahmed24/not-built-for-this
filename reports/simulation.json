@@ -6,8 +6,9 @@
   "Speeds are assumed by road type; turns, signals and through trips are left out."
  ],
  "assumptions": {
-  "decay_per_minute": 0.08,
-  "outbound_share": 0.2,
+  "decay_per_minute": 0.16,
+  "edge_decay_per_minute": 0.08,
+  "outbound_share": "each neighbourhood's own census share",
   "inbound_per_resident_driver": 0.35,
   "gateway_weight": {
    "Expressway": 5.0,
@@ -19,81 +20,81 @@
   "sensitivity_rounds": 5
  },
  "one_way_car_trips_per_day": 573723,
- "mean_free_flow_trip_minutes": 17.6,
+ "mean_free_flow_trip_minutes": 15.0,
  "gateways": 40,
  "flow_nav": {
-  "gini": 0.8954,
-  "vkm_share_top_1pct_road_length": 0.2154,
-  "vkm_share_top_5pct_road_length": 0.6671,
-  "vkm_share_top_10pct_road_length": 0.8356,
-  "km_used": 2420.1,
+  "gini": 0.8865,
+  "vkm_share_top_1pct_road_length": 0.197,
+  "vkm_share_top_5pct_road_length": 0.6403,
+  "vkm_share_top_10pct_road_length": 0.8128,
+  "km_used": 2430.0,
   "km_total": 5920.5,
-  "vehicle_km": 18225275
+  "vehicle_km": 15175086
  },
  "flow_varied": {
-  "gini": 0.8797,
-  "vkm_share_top_1pct_road_length": 0.2052,
-  "vkm_share_top_5pct_road_length": 0.6323,
-  "vkm_share_top_10pct_road_length": 0.8048,
-  "km_used": 3602.3,
+  "gini": 0.8701,
+  "vkm_share_top_1pct_road_length": 0.1856,
+  "vkm_share_top_5pct_road_length": 0.6069,
+  "vkm_share_top_10pct_road_length": 0.7823,
+  "km_used": 3643.5,
   "km_total": 5920.5,
-  "vehicle_km": 18291889
+  "vehicle_km": 15226231
  },
  "spread_sensitivity": {
   "0.1": {
-   "gini": 0.889,
-   "vkm_share_top_1pct_road_length": 0.2108,
-   "vkm_share_top_5pct_road_length": 0.6477,
-   "vkm_share_top_10pct_road_length": 0.8218,
-   "km_used": 2694.5,
+   "gini": 0.8798,
+   "vkm_share_top_1pct_road_length": 0.1906,
+   "vkm_share_top_5pct_road_length": 0.6218,
+   "vkm_share_top_10pct_road_length": 0.7986,
+   "km_used": 2720.4,
    "km_total": 5920.5,
-   "vehicle_km": 18240139
+   "vehicle_km": 15186472
   },
   "0.5": {
-   "gini": 0.8641,
-   "vkm_share_top_1pct_road_length": 0.1991,
-   "vkm_share_top_5pct_road_length": 0.6028,
-   "vkm_share_top_10pct_road_length": 0.7771,
-   "km_used": 3723.0,
+   "gini": 0.8538,
+   "vkm_share_top_1pct_road_length": 0.1827,
+   "vkm_share_top_5pct_road_length": 0.5801,
+   "vkm_share_top_10pct_road_length": 0.7551,
+   "km_used": 3740.7,
    "km_total": 5920.5,
-   "vehicle_km": 18423191
+   "vehicle_km": 15359739
   }
  },
  "spearman_with_counts": {
   "all": {
    "counted_segments": 13970,
-   "flow_nav": 0.757,
-   "flow_varied": 0.769
+   "flow_nav": 0.759,
+   "flow_varied": 0.772
   },
   "Collector": {
    "counted_segments": 2770,
-   "flow_nav": 0.204,
-   "flow_varied": 0.269
+   "flow_nav": 0.201,
+   "flow_varied": 0.265
   },
   "Expressway": {
    "counted_segments": 35,
-   "flow_nav": 0.473,
-   "flow_varied": 0.486
+   "flow_nav": 0.418,
+   "flow_varied": 0.396
   },
   "Local": {
    "counted_segments": 6136,
-   "flow_nav": 0.21,
-   "flow_varied": 0.235
+   "flow_nav": 0.209,
+   "flow_varied": 0.237
   },
   "Major Arterial": {
    "counted_segments": 3019,
-   "flow_nav": 0.15,
-   "flow_varied": 0.157
+   "flow_nav": 0.16,
+   "flow_varied": 0.168
   },
   "Minor Arterial": {
    "counted_segments": 1692,
-   "flow_nav": 0.19,
-   "flow_varied": 0.193
+   "flow_nav": 0.191,
+   "flow_varied": 0.198
   },
   "Ramp": {
    "counted_segments": 318,
-   "flow_nav": 0.259,
-   "flow_varied": 0.353
+   "flow_nav": 0.252,
+   "flow_varied": 0.346
   }
  }
 }
