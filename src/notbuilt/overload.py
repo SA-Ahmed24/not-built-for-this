@@ -12,16 +12,23 @@ import pandas as pd
 from notbuilt.config import LIMITS, PROCESSED, RECENT_YEAR, REPORTS
 from notbuilt.exam import (
     CHANCE_BINS,
-    FACTOR_OF_2,
     RESAMPLES,
     SEED,
     compare,
+    locked_test,
     match_weights,
     recount_agreement,
     said_and_happened,
     verdicts,
 )  # fmt: skip
-from notbuilt.model import PREDICT_YEAR, load_inputs, nearby_facts
+from notbuilt.model import (
+    NEARBY_M,
+    PREDICT_YEAR,
+    load_inputs,
+    nearby_facts,
+    same_street,
+    score,
+)  # fmt: skip
 
 NEWEST_YEAR = 2022  # for the headline: counts taken after the pandemic closures
 # 458 is one year of city counting. Both were fixed before looking at any result.
@@ -31,22 +38,6 @@ PICKS = (458, 1114)
 # street counts, reach 2.5. The next one up, 3.6, is wrong by its street count (Eccleston Dr).
 MAX_TIMES_MAIN_ROAD = 3
 HIGH_CHANCE = 0.20  # above this, a chance needs real evidence before the page may show it
-# The locked quarter was opened twice. This is what it said the first time, kept for the record.
-FIRST_OPENING = {
-    "458_picks": {
-        "model": 0.6, "without_intersections": 0.581, "neighbour_rule": 0.488,
-        "counts_only_rule": 0.538,
-    },
-    "1114_picks": {
-        "model": 0.479, "without_intersections": 0.422, "neighbour_rule": 0.427,
-        "counts_only_rule": 0.455,
-    },
-}  # fmt: skip
-WHY_TWICE = (
-    "A data bug, not tuning. At diagonal intersections some side streets were given the traffic of "
-    "the main road. We dropped the intersections where the sides are unclear, using the shape of "
-    "the roads only, changed nothing else in the method, and scored the locked streets again."
-)
 PLANS = ["model", "without_intersections", "neighbour_rule", "counts_only_rule"]
 
 
@@ -84,7 +75,8 @@ def mark(rows, past, uncounted, corner_load):
     for _, group in rows.groupby("fold"):
         known = past[~past["segment_id"].isin(group["segment_id"])]
         old = chances(group, known, "without_intersections", "old_evidence")
-        parts.append(group.assign(model=chances(group, known), without_intersections=old))
+        new, plain = chances(group, known), chances(group, known, "trees_only")
+        parts.append(group.assign(model=new, without_intersections=old, without_blend=plain))
     rows = pd.concat(parts).sort_index()
     # Two rules without AI: how full is the street next door, and the same but trusting an
     # intersection count of the street itself first.
@@ -98,7 +90,9 @@ def main_road_cars(corners, roads):
     """The busiest main road at the corners each street touches, in cars seen during the count."""
     arterial = roads.loc[roads["official_class"].str.endswith("Arterial"), "segment_id"]
     busiest = corners[corners["segment_id"].isin(arterial)].groupby("node")["cars"].max()
-    beside = corners.assign(main=corners["node"].map(busiest), ratio=lambda c: c["cars"] / c["main"])
+    beside = corners.assign(
+        main=corners["node"].map(busiest), ratio=lambda c: c["cars"] / c["main"]
+    )
     return beside.groupby("segment_id")["ratio"].max()
 
 
@@ -174,17 +168,49 @@ def rule_lead(rows):
     return [round(float(x)) for x in np.quantile(leads, [0.025, 0.975])]
 
 
-def area_sentence(hits, lead):
-    """Say plainly how the model compares with just reading the intersection counts."""
+def blend_effect(rows, uncounted_streets):
+    """What the blend changes, on the hidden streets where it moved the estimate."""
+    moved = rows[rows["estimate"] != rows["trees_only"]].assign(weight=1)
+    over = int(moved["over"].sum())
+    # As many picks as there are streets over: a perfect list would score 100%.
+    picks = compare(moved, ["model", "without_blend"], [over], len(moved))[f"{over}_picks"]
+
+    def result(estimate, plan):
+        error = score(moved, estimate)["median_abs_pct_error"]
+        return {"middle_error": error, "share_over": picks[plan]}
+
+    return {
+        "rule": (
+            f"Own intersection count since {RECENT_YEAR}, and no street count on the same street "
+            f"within {NEARBY_M} m."
+        ),
+        "uncounted_streets": uncounted_streets,
+        "tested_on": len(moved),
+        "really_over": over,
+        "with_blend": result("estimate", "model"),
+        "without_blend": result("trees_only", "without_blend"),
+        "share_over_gain_95": picks["model_lead_95"]["without_blend"],
+        "note": (
+            "share_over is for as many picks as there are streets really over. Measured on the "
+            "streets used to build the method."
+        ),
+    }
+
+
+def area_sentence(hits, lead, alone, streets):
+    """Say plainly how the model compares with just reading the intersection counts, and that few
+    streets are like this: only `alone` of `streets` have no street count nearby."""
     rule, model = hits["counts_only_rule"], hits["model"]
     if rule == model:
         result = "They tie."
     else:
         result = f"The {'simple rule' if rule > model else 'model'} did better here"
         # A range that reaches zero means the lead could be luck.
-        result += ", though its lead could be small." if lead[0] <= 0 <= lead[1] else "."
+        result += ", though that could be luck." if lead[0] <= 0 <= lead[1] else "."
     return (
-        f"Where there are no street counts nearby, intersection counts lift the model from "
+        f"This test is much harsher than real use. It hides every street count in whole 3 km "
+        f"squares, but only {alone:,} of {streets:,} uncounted streets with an intersection count "
+        f"have no street count within {NEARBY_M} m. In it, intersection counts lift the model from "
         f"{hits['without_intersections']} to {model} of its top 100. Just reading those "
         f"counts, with no AI, finds {rule}. {result} "
         "This was measured on the streets used to build the method."
@@ -192,9 +218,9 @@ def area_sentence(hits, lead):
 
 
 NOTES = [
-    "trial is the locked quarter, scored after the method was final, and once more after a data bug "
-    + "was fixed (see locked_quarter_openings). trial_folds is the other three quarters, where the "
-    + "method was chosen, so it may flatter the model a little.",
+    "test_sentence is version 2 on the locked quarter, frozen in locked_test.json. Everything else "
+    + "is the present model on the other three quarters, where the method was chosen, so it may "
+    + "flatter the model a little.",
     "The city chose which streets to count, so results on uncounted streets may be lower.",
     "Accuracy alone would mislead: calling every street within the guideline is right 93% of the "
     + "time and finds nothing. That is why each figure stands next to its base rate.",
@@ -240,7 +266,6 @@ def main():
     streets = add_status(streets)
     # This only decides what is shown. The method and its tests still use every estimate.
     load = (streets["intersection_volume"] / streets["limit"]).set_axis(streets["segment_id"])
-    corner_log = np.log(streets["intersection_volume"]).set_axis(streets["segment_id"])
     hidden = streets[~shown]
     streets.loc[~shown, ["intersection_volume", "intersection_year"]] = pd.NA
     columns = ["segment_id", "limit", "volume", "year", "status", "chance_over"]
@@ -250,34 +275,28 @@ def main():
 
     exam = pd.read_parquet(PROCESSED / "exam.parquet")
     past = exam[(exam["test"] == "hidden_street") & exam["official_class"].isin(LIMITS)].copy()
-    folds, area, locked = (
+    folds, area = (
         mark(exam[exam["test"] == name], past, uncounted, load)
-        for name in ("hidden_street", "hidden_area", "locked")
+        for name in ("hidden_street", "hidden_area")
     )
-    marked = {"locked": locked, "folds": folds}
-    trials = {name: compare(rows, PLANS, PICKS, len(uncounted)) for name, rows in marked.items()}
-    trial = trials["locked"]
-    corner = locked[locked["segment_id"].map(load).notna()]
-    corner_miss = corner["log_volume"] - corner["segment_id"].map(corner_log)
     area_hits = {p: found_in_top_100(area, p) for p in PLANS}
     area_lead = rule_lead(area)
     unsure = (uncounted["chance_over"] > HIGH_CHANCE) & (uncounted["evidence"] == "road only")
     first = streets[streets["status"] == "check_first"]
     facts = headline_facts(streets, roads)
-    new, picks = facts[f"Local_since_{NEWEST_YEAR}"], trial["458_picks"]
-    lead = picks["model_lead_95"]["neighbour_rule"]
+    new = facts[f"Local_since_{NEWEST_YEAR}"]
+    # The streets the blend changes, and those as empty as the hidden-area test.
+    own = uncounted[uncounted["evidence"] == "intersection count"]
+    metres = same_street(own, known, known["log_volume"])[1]
+    blended = int((~(metres <= NEARBY_M)).sum())
+    alone = int((own["any_m"] > NEARBY_M).sum())
     report = {
         "headline": (
             f"Of {new['counted']:,} Local street segments the city counted since {NEWEST_YEAR}, "
             f"{new['over']} carry more than {LIMITS['Local']:,} vehicles a day, the city's "
             f"guideline for a Local street. They are on {new['street_names']} streets."
         ),
-        "test_sentence": (
-            f"On counted streets locked away until the end, {100 * picks['model']:.0f} of 100 "
-            f"picks were over the guideline, against {100 * trial['random']:.0f} at random and "
-            f"{100 * picks['neighbour_rule']:.0f} when looking next to streets already over. "
-            + ("" if lead[0] > 0 else "That lead is too close to call: the test is small.")
-        ),
+        "test_sentence": locked_test()["over_the_guideline"]["sentence"],
         "check_first": {
             "streets": len(first),
             "rule": f"Highest chances, as many as were last counted in {PREDICT_YEAR}.",
@@ -285,33 +304,21 @@ def main():
             "expected_share_over": round(float(first["chance_over"].mean()), 3),
             "with_intersection_count": int(first["intersection_volume"].notna().sum()),
         },
-        "verdict": {  # the rule was fixed first: a win needs the whole 95% range above zero
-            rival: "win" if low > 0 else "loss" if high < 0 else "draw"
-            for rival, (low, high) in picks["model_lead_95"].items()
-        },
-        "trial": trial,
-        "trial_folds": trials["folds"],
-        "verdicts": {name: verdicts(rows) for name, rows in marked.items()},
+        "trial_folds": compare(folds, PLANS, PICKS, len(uncounted)),
+        "streets_the_blend_changes": blend_effect(folds, blended),
+        "verdicts": verdicts(folds),
         "calibration": {
-            name: {
-                "by_chance": said_and_happened(rows, pd.cut(rows["model"], CHANCE_BINS)),
-                "by_evidence": said_and_happened(rows, rows["evidence"]),
-                "by_evidence_when_chance_is_high": said_and_happened(
-                    rows[rows["model"] > HIGH_CHANCE], rows["evidence"]
-                ),
-            }
-            for name, rows in marked.items()
-        },
-        "locked_quarter_openings": {
-            "why_twice": WHY_TWICE,
-            "first": FIRST_OPENING,
-            "second": {k: {p: trial[k][p] for p in PLANS} for k in FIRST_OPENING},
+            "by_chance": said_and_happened(folds, pd.cut(folds["model"], CHANCE_BINS)),
+            "by_evidence": said_and_happened(folds, folds["evidence"]),
+            "by_evidence_when_chance_is_high": said_and_happened(
+                folds[folds["model"] > HIGH_CHANCE], folds["evidence"]
+            ),
         },
         "no_street_counts_nearby": {
             "random_in_100": round(100 * float(area["over"].mean()), 1),
             "over_in_top_100": area_hits,
             "counts_only_lead_95": area_lead,
-            "sentence": area_sentence(area_hits, area_lead),
+            "sentence": area_sentence(area_hits, area_lead, alone, len(own)),
         },
         "intersection_estimates_not_shown": {
             "rule": (
@@ -326,16 +333,7 @@ def main():
             "without_a_street_count": int(hidden["volume"].isna().sum()),
             "on_check_first": int((hidden["status"] == "check_first").sum()),
         },
-        "ceiling": {
-            "city_recounts_within_6_months": recount_agreement(roads, LIMITS),
-            "intersection_estimates_locked": {
-                name: {
-                    "streets": len(m),
-                    "within_factor_2": round(float((m.abs() <= FACTOR_OF_2).mean()), 3),
-                }
-                for name, m in corner_miss.groupby(corner["official_class"])
-            },
-        },
+        "ceiling": {"city_recounts_within_6_months": recount_agreement(roads, LIMITS)},
         "facts": facts,
         "next_to_an_over_count": uncounted.loc[
             uncounted["neighbour_load"] > 1, "segment_id"

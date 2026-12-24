@@ -3,12 +3,13 @@
 model.py makes the predictions and overload.py uses them. Everything about testing lives here.
 """
 
+import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from notbuilt.config import RAW, SEED
+from notbuilt.config import RAW, REPORTS, SEED
 
 LOCKED_STREETS = Path(__file__).with_name("locked_streets.txt")
 # Distances (m) to a count, used to make the test streets look like the uncounted ones.
@@ -21,13 +22,18 @@ FACTOR_OF_2 = np.log(2)
 
 
 def locked_quarter(segment_ids):
-    """True for the counted roads kept for one final exam.
+    """True for the counted roads kept for the final exam of version 2.
 
-    Nothing may be learned, tuned or measured on these rows before the method is final. They were
+    That exam is over, and these rows still take no part in any test or choice. They were
     drawn at random once (seed 7, a quarter of the counted roads) and are listed by id, because the
     city's file changes: drawing again after a new download would lock streets we had tuned on.
     """
     return np.isin(segment_ids, np.loadtxt(LOCKED_STREETS, dtype=int))
+
+
+def locked_test():
+    """What version 2 scored on the locked quarter. Nothing scores those roads any more."""
+    return json.loads((REPORTS / "locked_test.json").read_text())
 
 
 def match_weights(scored, uncounted):

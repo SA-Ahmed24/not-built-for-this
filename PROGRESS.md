@@ -11,7 +11,7 @@ Chosen idea (24 Dec 2026): **Not Built For This**, plus a "who drives here" view
 - [x] Spider-Man: build_page.py, docs/index.html
 - [ ] Batman: independent review, fixes done
 - [x] Lois Lane: README, LEARN.md, LINKEDIN.md, CONTRIBUTING.md
-- [ ] Fury: security scan, final reviews, push to GitHub
+- [x] Fury: security scan, final reviews, push to GitHub
 
 ## Round two: accuracy (owner asked for work until 9pm, 24 December)
 Test rule: a quarter of counted segments is locked away (seed 7) and scored once at the end.
@@ -25,3 +25,16 @@ Radar signs added nothing, so they stay out to keep things simple.
 - [x] Locked test (Mister Terrific, 24 Dec: a draw on the hit list). Opened twice because of a data bug; both results are in reports/overload.json
 - [x] Move into src/, update tests, reports, page, README, LEARN
 - [x] Batman rechecks, push
+
+## Round three: one clear weakness (until 9pm, 24 December, or two failed tries)
+Version 2 is live (commit 68f6ce9). Where no street counts are nearby, just reading the intersection
+count finds 71 of 100 and the model finds 61. The model should not lose to one of its own inputs.
+Rules: the locked quarter is spent, so do not open it again. Use the other rows only. Repeat the
+hidden-area and hidden-street folds over at least 10 different splits, and report the paired
+difference with its range. Write down what counts as a win before running anything.
+- [x] Try 1 (Mister Terrific): when a street has its own intersection count and no street counts nearby, lean on that count (one simple blend, weight learned inside the training folds). It passed the win rule in #161. Now a fixed 0.3, picked after seeing results (reports/blend_test.json)
+- Try 2 is not needed
+- [x] A win needs: better in hidden areas, no worse on hidden streets, chances still honest
+- [x] Freeze the version 2 locked scores in reports/locked_test.json; the code stops scoring those streets
+- [x] Batman attacks the blend; then reports, page (Spider-Man), docs (Lois Lane), Batman's gate, push
+- A truly fresh test: counts the city publishes after version 2. Score version 2 on them, as it is

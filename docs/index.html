@@ -75,8 +75,12 @@
       <h2>Where to count next</h2>
       <div class="finder-slot"></div>
       <p>Streets with no usable count in the city&rsquo;s street count file that are most likely over the guideline. They are worth checking.</p>
-      <p id="test-result" class="honest"></p>
-      <p id="area-result" class="honest"></p>
+      <p class="honest">A short list of where to look, not proof that any street is over. In our tests, simple rules that need no AI did about as well as our model.</p>
+      <details>
+        <summary>How well the picks were tested</summary>
+        <p id="test-result" class="note"></p>
+        <p id="area-result" class="note"></p>
+      </details>
       <ol id="next" class="list"></ol>
     </section>
 
@@ -85,6 +89,7 @@
       <div class="finder-slot"></div>
       <p>The City of Toronto counted vehicles on some streets and publishes those counts. Its <a href="https://www.toronto.ca/services-payments/streets-parking-transportation/traffic-management/road-classification-system/about-the-road-classification-system/" rel="noreferrer">Road Classification System</a> says a local street should carry under 2,500 vehicles a day, and a collector street 2,500 to 8,000. This page puts the two side by side.</p>
       <p>A count is an average weekday from a few days of measuring. Where that file has no usable count for a street, a model that also looks at nearby street counts and intersection counts estimates the chance it is over the guideline, to help decide where to count next.</p>
+      <p id="blend"></p>
       <h2>How the driving simulation was checked</h2>
       <p><span id="trips"></span> This checks agreement, not accuracy: nobody has true driver data for each road.</p>
       <h2>What it can&rsquo;t tell you</h2>

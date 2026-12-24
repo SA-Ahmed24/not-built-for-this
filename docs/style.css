@@ -96,6 +96,7 @@ label { display: block; font-weight: 800; font-size: 18px; margin-bottom: 6px; }
 .ramp i:nth-of-type(4) { height: 9px; background: #c3adee; }
 .ramp i:nth-of-type(5) { height: 11px; background: #fff; }
 .ramp .unsure { height: 0; background: none; border-top: 3px dashed #8a929c; flex: none; }
+summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
 .list { list-style: none; padding: 0; counter-reset: item; }
 .list li { position: relative; margin-bottom: 4px; padding-left: 30px; counter-increment: item; }
 .list li::before { content: counter(item) "."; position: absolute; left: 0; top: 6px; color: var(--soft); }

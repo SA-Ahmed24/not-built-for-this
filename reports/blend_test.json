@@ -1,0 +1,92 @@
+{
+ "about": "Version 2 against the same model moved 30% of the way to the intersection count, on streets with their own intersection count and no street count on the same street within 500 m.",
+ "label": "Measured on the streets used to build the method; the weight was picked after seeing results.",
+ "how": "10 random splits each for hidden 3 km areas and hidden streets, averaged. Locked streets left out. Ranges are 95%, from 500 redraws of street names. Made by src/notbuilt/blend_test.py.",
+ "win_rule": "Written before the first test. Hidden areas: more streets over in the top 100, with the whole 95% range above zero. Hidden streets: the low end of the range is above -2 points for the hit rate at 458 picks, and above -0.5 points for the share within a factor of 2. Chances, in both tests: the average gap between chance said and share that happened grows by at most 0.5 points, and for chances above 20% by at most 2 points.",
+ "passes": true,
+ "hidden_areas_over_in_top_100": {
+  "version_2": 61.8,
+  "blend": 68.5,
+  "no_ai_rule": 71.0,
+  "blend_minus_version_2": {
+   "difference": 6.7,
+   "range_95": [
+    3.4,
+    9.96
+   ]
+  },
+  "blend_minus_no_ai_rule": {
+   "difference": -2.5,
+   "range_95": [
+    -8.35,
+    5.5
+   ]
+  }
+ },
+ "hidden_streets_percent_over_at_458_picks": {
+  "version_2": 65.4,
+  "blend": 66.24,
+  "no_ai_rule": 63.19,
+  "blend_minus_version_2": {
+   "difference": 0.85,
+   "range_95": [
+    -0.51,
+    1.86
+   ]
+  },
+  "blend_minus_no_ai_rule": {
+   "difference": 3.05,
+   "range_95": [
+    -2.87,
+    9.94
+   ]
+  }
+ },
+ "hidden_streets_percent_within_factor_2": {
+  "version_2": 83.45,
+  "blend": 83.5,
+  "blend_minus_version_2": {
+   "difference": 0.06,
+   "range_95": [
+    -0.02,
+    0.14
+   ]
+  }
+ },
+ "chances_percent": {
+  "hidden_areas": {
+   "version_2": {
+    "average_gap": 4.44,
+    "above_20_said": 32.1,
+    "above_20_happened": 30.9
+   },
+   "blend": {
+    "average_gap": 4.49,
+    "above_20_said": 33.3,
+    "above_20_happened": 31.2
+   }
+  },
+  "hidden_streets": {
+   "version_2": {
+    "average_gap": 0.89,
+    "above_20_said": 39.4,
+    "above_20_happened": 40.1
+   },
+   "blend": {
+    "average_gap": 0.86,
+    "above_20_said": 40.2,
+    "above_20_happened": 40.4
+   }
+  }
+ },
+ "first_variant": {
+  "note": "No longer reproducible from this repository: the code was replaced by the fixed weight.",
+  "weight": "Learned inside the training folds, 0.20 to 0.42. Tested first, then dropped because one fixed number is simpler.",
+  "hidden_areas_over_in_top_100": 69.3,
+  "blend_minus_version_2": 7.5,
+  "range_95": [
+   3.55,
+   10.85
+  ]
+ }
+}

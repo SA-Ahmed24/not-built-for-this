@@ -80,11 +80,15 @@ def test_an_estimate_above_every_street_count_of_its_class_is_not_shown():
 
 
 def test_a_side_street_is_compared_with_the_busiest_main_road_at_its_corner():
-    roads = pd.DataFrame({
-        "segment_id": [1, 2, 3, 4],
-        "official_class": ["Local", "Minor Arterial", "Minor Arterial", "Local"],
-    })
-    corners = pd.DataFrame({"segment_id": [1, 2, 3, 4], "node": [9, 9, 9, 5], "cars": [6763, 777, 90, 50]})
+    roads = pd.DataFrame(
+        {
+            "segment_id": [1, 2, 3, 4],
+            "official_class": ["Local", "Minor Arterial", "Minor Arterial", "Local"],
+        }
+    )
+    corners = pd.DataFrame(
+        {"segment_id": [1, 2, 3, 4], "node": [9, 9, 9, 5], "cars": [6763, 777, 90, 50]}
+    )
     times = overload.main_road_cars(corners, roads)
     assert times[1] == pytest.approx(6763 / 777)
     assert np.isnan(times[4])  # no main road at this corner, so nothing to compare with
@@ -94,11 +98,31 @@ def test_a_side_street_is_compared_with_the_busiest_main_road_at_its_corner():
     ("rule", "lead", "words"),
     [
         (71, [3, 18], "The simple rule did better here."),
-        (71, [0, 18], "The simple rule did better here, though its lead could be small."),
+        (71, [0, 18], "The simple rule did better here, though that could be luck."),
         (50, [-20, -2], "The model did better here."),
         (61, [-8, 8], "They tie."),
     ],
 )
 def test_the_area_sentence_names_whoever_really_did_better(rule, lead, words):
     hits = {"model": 61, "without_intersections": 23, "counts_only_rule": rule}
-    assert words in overload.area_sentence(hits, lead)
+    sentence = overload.area_sentence(hits, lead, 2, 3579)
+    assert words in sentence and "only 2 of 3,579 uncounted streets" in sentence
+
+
+def test_the_blend_is_judged_only_on_the_streets_it_moved():
+    rows = pd.DataFrame({"name": list("ABCD"), "log_volume": np.log([2000.0, 4000, 1000, 9000])})
+    rows["over"] = [False, True, False, True]
+    rows["trees_only"] = np.log([3000.0, 2000, 1000, 1000])
+    rows["estimate"] = np.log([2200.0, 3000, 1000, 1000])  # the last two were not moved
+    rows["without_blend"], rows["model"] = [0.6, 0.4, 0, 0], [0.4, 0.6, 0, 0]
+    effect = overload.blend_effect(rows, 7)
+    assert (effect["uncounted_streets"], effect["tested_on"], effect["really_over"]) == (7, 2, 1)
+    assert effect["with_blend"] == {"middle_error": 17.5, "share_over": 1}
+    assert effect["without_blend"] == {"middle_error": 50, "share_over": 0}
+
+
+def test_the_locked_results_are_those_of_version_2():
+    frozen = exam.locked_test()
+    assert "68f6ce9" in frozen["scored_by"]
+    second = frozen["openings"]["second"]["458_picks"]["model"]
+    assert frozen["over_the_guideline"]["trial"]["458_picks"]["model"] == second == 0.623

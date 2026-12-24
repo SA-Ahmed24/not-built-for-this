@@ -785,9 +785,10 @@ function fillLists() {
   }
   const { model, neighbour, counts, random, drew, first } = page.compared;
   const verdictWords = drew.length === 2
-    ? "The AI drew with both rules: the differences are too small to call, partly because the test is small."
-    : drew.length ? "The AI did not clearly beat both rules." : "The AI beat both rules.";
-  $("test-result").textContent = `On counts locked away until the end, ${model}% of the AI's top picks were over the guideline. Two rules that need no AI managed ${counts}% (read the intersection count, else look next door) and ${neighbour}% (look next to streets already over). Random picks: ${random}%. ${verdictWords} The locked counts were scored twice because of a data bug; the first time the AI got ${first}%.`;
+    ? "Version 2 drew with both rules: the differences are too small to call, partly because the test is small."
+    : drew.length ? "Version 2 did not clearly beat both rules." : "Version 2 beat both rules.";
+  $("test-result").textContent = `The only test on locked-away counts scored version 2 of the model, not the current one, which has no locked score because those streets were already used twice. Version 2: ${model}% of its top picks were over the guideline. Two rules that need no AI managed ${counts}% (read the intersection count, else look next door) and ${neighbour}% (look next to streets already over). Random picks: ${random}%. ${verdictWords} The locked counts were scored twice because of a data bug; the first time version 2 got ${first}%.`;
+  $("blend").textContent = `When a street's intersection was counted but no street count exists on the same street within 500 m, we move our estimate ${page.own_count_percent}% of the way to that count. We picked ${page.own_count_percent}% after seeing test results.`;
   $("area-result").textContent = page.area;
   $("ceiling").textContent = `No method can be certain: when the city recounts a local street it found over, within six months, it is over again ${page.over_again}% of the time.`;
   $("next").replaceChildren(...page.next.map((row) => listItem(row, [

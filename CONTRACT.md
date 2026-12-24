@@ -16,6 +16,7 @@ Run a step with `PYTHONPATH=src .venv/bin/python -m notbuilt.<step>`, in this or
 | `intersections` | Mister Terrific | `intersections` |
 | `model` | Mister Terrific | `predictions`, `exam`, `reports/model.json` |
 | `overload` | Mister Terrific | `overload`, `reports/overload.json` |
+| `blend_test` (optional, about 2 minutes, nothing else needs it) | Mister Terrific | `reports/blend_test.json` |
 | `build_page` | Spider-Man | `docs/data/*`, read by `docs/index.html` |
 
 **roads** (EPSG:26917): `segment_id`, `name`, `road_class` (config.ROAD_CLASSES), `official_class` (the city's own
@@ -38,8 +39,9 @@ working inside Toronto), `ward`, `geometry`
 **predictions**: `segment_id`, `predicted_volume`, `low`, `high`, `observed_volume`, `confidence`, `evidence`
 (`intersection count`, `count on the same street` or `road only`)
 
-**exam**: every hidden-street prediction used to mark the model, in three tests (`hidden_street`, `hidden_area`, `locked`).
-The locked quarter of counted roads (listed by id in `src/notbuilt/locked_streets.txt`) must never be used to choose or tune anything
+**exam**: every hidden-street prediction used to mark the model, in two tests (`hidden_street`, `hidden_area`).
+`trees_only` is the estimate before the blend with the street's own intersection count. The locked quarter of counted roads (listed by id in `src/notbuilt/locked_streets.txt`) must never be used to choose, tune or score anything again.
+What version 2 scored on it is frozen in `reports/locked_test.json`
 
 **overload**, one row per segment whose `official_class` is Local or Collector:
 `segment_id`, `limit` (2500 or 8000), `counted_volume`, `year`, `status`, `chance_over` (0 to 1, uncounted only),

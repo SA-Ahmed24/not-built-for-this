@@ -1,372 +1,198 @@
 {
  "headline": "Of 1,453 Local street segments the city counted since 2022, 108 carry more than 2,500 vehicles a day, the city's guideline for a Local street. They are on 84 streets.",
- "test_sentence": "On counted streets locked away until the end, 62 of 100 picks were over the guideline, against 6 at random and 49 when looking next to streets already over. That lead is too close to call: the test is small.",
+ "test_sentence": "On counted streets locked away until the end, 62 of 100 picks by version 2 were over the guideline, against 6 at random and 49 when looking next to streets already over. That lead is too close to call: the test is small.",
  "check_first": {
   "streets": 458,
   "rule": "Highest chances, as many as were last counted in 2025.",
-  "lowest_chance": 0.532,
-  "expected_share_over": 0.684,
-  "with_intersection_count": 232
- },
- "verdict": {
-  "without_intersections": "draw",
-  "neighbour_rule": "draw",
-  "counts_only_rule": "draw"
- },
- "trial": {
-  "random": 0.064,
-  "streets": 2189,
-  "458_picks": {
-   "model": 0.623,
-   "without_intersections": 0.579,
-   "neighbour_rule": 0.492,
-   "counts_only_rule": 0.516,
-   "model_range_95": [
-    0.469,
-    0.801
-   ],
-   "model_lead_95": {
-    "without_intersections": [
-     -0.09,
-     0.196
-    ],
-    "neighbour_rule": [
-     -0.019,
-     0.26
-    ],
-    "counts_only_rule": [
-     -0.042,
-     0.262
-    ]
-   }
-  },
-  "1114_picks": {
-   "model": 0.445,
-   "without_intersections": 0.419,
-   "neighbour_rule": 0.419,
-   "counts_only_rule": 0.443,
-   "model_range_95": [
-    0.346,
-    0.584
-   ],
-   "model_lead_95": {
-    "without_intersections": [
-     -0.044,
-     0.13
-    ],
-    "neighbour_rule": [
-     -0.028,
-     0.157
-    ],
-    "counts_only_rule": [
-     -0.058,
-     0.118
-    ]
-   }
-  }
+  "lowest_chance": 0.533,
+  "expected_share_over": 0.69,
+  "with_intersection_count": 233
  },
  "trial_folds": {
   "random": 0.059,
   "streets": 6641,
   "458_picks": {
-   "model": 0.649,
+   "model": 0.654,
    "without_intersections": 0.539,
    "neighbour_rule": 0.561,
    "counts_only_rule": 0.61,
    "model_range_95": [
-    0.524,
-    0.756
+    0.528,
+    0.757
    ],
    "model_lead_95": {
     "without_intersections": [
-     0.017,
-     0.172
+     0.014,
+     0.184
     ],
     "neighbour_rule": [
-     0.002,
-     0.162
+     0.004,
+     0.174
     ],
     "counts_only_rule": [
-     -0.048,
-     0.11
+     -0.036,
+     0.113
     ]
    }
   },
   "1114_picks": {
-   "model": 0.513,
+   "model": 0.518,
    "without_intersections": 0.397,
    "neighbour_rule": 0.384,
    "counts_only_rule": 0.483,
    "model_range_95": [
-    0.422,
-    0.588
+    0.425,
+    0.593
    ],
    "model_lead_95": {
     "without_intersections": [
-     0.052,
-     0.163
+     0.054,
+     0.169
     ],
     "neighbour_rule": [
-     0.062,
-     0.181
+     0.066,
+     0.188
     ],
     "counts_only_rule": [
-     -0.022,
-     0.082
+     -0.015,
+     0.086
     ]
    }
   }
  },
- "verdicts": {
-  "locked": {
-   "clear_no": {
-    "share_of_streets": 0.767,
-    "right": 0.974,
-    "right_if_every_street_was_called_within": 0.936
-   },
-   "streets_with_intersection_count": {
-    "streets": 703,
-    "really_over": 66,
-    "share_over": 0.094,
-    "called_over": 36,
-    "precision": 0.556,
-    "recall": 0.303
-   }
+ "streets_the_blend_changes": {
+  "rule": "Own intersection count since 2015, and no street count on the same street within 500 m.",
+  "uncounted_streets": 1124,
+  "tested_on": 727,
+  "really_over": 74,
+  "with_blend": {
+   "middle_error": 21.5,
+   "share_over": 0.568
   },
-  "folds": {
-   "clear_no": {
-    "share_of_streets": 0.761,
-    "right": 0.983,
-    "right_if_every_street_was_called_within": 0.941
-   },
-   "streets_with_intersection_count": {
-    "streets": 2157,
-    "really_over": 216,
-    "share_over": 0.1,
-    "called_over": 99,
-    "precision": 0.687,
-    "recall": 0.315
-   }
+  "without_blend": {
+   "middle_error": 23.2,
+   "share_over": 0.527
+  },
+  "share_over_gain_95": [
+   -0.016,
+   0.108
+  ],
+  "note": "share_over is for as many picks as there are streets really over. Measured on the streets used to build the method."
+ },
+ "verdicts": {
+  "clear_no": {
+   "share_of_streets": 0.76,
+   "right": 0.983,
+   "right_if_every_street_was_called_within": 0.941
+  },
+  "streets_with_intersection_count": {
+   "streets": 2157,
+   "really_over": 216,
+   "share_over": 0.1,
+   "called_over": 103,
+   "precision": 0.709,
+   "recall": 0.338
   }
  },
  "calibration": {
-  "locked": {
-   "by_chance": [
-    {
-     "group": "(-0.001, 0.05]",
-     "streets": 1570,
-     "said": 0.014,
-     "happened": 0.026
-    },
-    {
-     "group": "(0.05, 0.1]",
-     "streets": 182,
-     "said": 0.073,
-     "happened": 0.051
-    },
-    {
-     "group": "(0.1, 0.2]",
-     "streets": 188,
-     "said": 0.14,
-     "happened": 0.131
-    },
-    {
-     "group": "(0.2, 0.35]",
-     "streets": 119,
-     "said": 0.279,
-     "happened": 0.22
-    },
-    {
-     "group": "(0.35, 0.5]",
-     "streets": 73,
-     "said": 0.423,
-     "happened": 0.424
-    },
-    {
-     "group": "(0.5, 0.65]",
-     "streets": 35,
-     "said": 0.565,
-     "happened": 0.409
-    },
-    {
-     "group": "(0.65, 1.0]",
-     "streets": 22,
-     "said": 0.772,
-     "happened": 0.91
-    }
-   ],
-   "by_evidence": [
-    {
-     "group": "count on the same street",
-     "streets": 998,
-     "said": 0.068,
-     "happened": 0.073
-    },
-    {
-     "group": "intersection count",
-     "streets": 703,
-     "said": 0.113,
-     "happened": 0.091
-    },
-    {
-     "group": "road only",
-     "streets": 488,
-     "said": 0.035,
-     "happened": 0.047
-    }
-   ],
-   "by_evidence_when_chance_is_high": [
-    {
-     "group": "count on the same street",
-     "streets": 95,
-     "said": 0.383,
-     "happened": 0.354
-    },
-    {
-     "group": "intersection count",
-     "streets": 136,
-     "said": 0.448,
-     "happened": 0.392
-    },
-    {
-     "group": "road only",
-     "streets": 18,
-     "said": 0.355,
-     "happened": 0.341
-    }
-   ]
-  },
-  "folds": {
-   "by_chance": [
-    {
-     "group": "(-0.001, 0.05]",
-     "streets": 4706,
-     "said": 0.015,
-     "happened": 0.017
-    },
-    {
-     "group": "(0.05, 0.1]",
-     "streets": 603,
-     "said": 0.071,
-     "happened": 0.057
-    },
-    {
-     "group": "(0.1, 0.2]",
-     "streets": 630,
-     "said": 0.145,
-     "happened": 0.121
-    },
-    {
-     "group": "(0.2, 0.35]",
-     "streets": 336,
-     "said": 0.263,
-     "happened": 0.237
-    },
-    {
-     "group": "(0.35, 0.5]",
-     "streets": 194,
-     "said": 0.408,
-     "happened": 0.446
-    },
-    {
-     "group": "(0.5, 0.65]",
-     "streets": 94,
-     "said": 0.573,
-     "happened": 0.492
-    },
-    {
-     "group": "(0.65, 1.0]",
-     "streets": 78,
-     "said": 0.748,
-     "happened": 0.812
-    }
-   ],
-   "by_evidence": [
-    {
-     "group": "count on the same street",
-     "streets": 2800,
-     "said": 0.067,
-     "happened": 0.061
-    },
-    {
-     "group": "intersection count",
-     "streets": 2157,
-     "said": 0.111,
-     "happened": 0.109
-    },
-    {
-     "group": "road only",
-     "streets": 1684,
-     "said": 0.036,
-     "happened": 0.038
-    }
-   ],
-   "by_evidence_when_chance_is_high": [
-    {
-     "group": "count on the same street",
-     "streets": 260,
-     "said": 0.399,
-     "happened": 0.386
-    },
-    {
-     "group": "intersection count",
-     "streets": 371,
-     "said": 0.432,
-     "happened": 0.428
-    },
-    {
-     "group": "road only",
-     "streets": 71,
-     "said": 0.321,
-     "happened": 0.334
-    }
-   ]
-  }
- },
- "locked_quarter_openings": {
-  "why_twice": "A data bug, not tuning. At diagonal intersections some side streets were given the traffic of the main road. We dropped the intersections where the sides are unclear, using the shape of the roads only, changed nothing else in the method, and scored the locked streets again.",
-  "first": {
-   "458_picks": {
-    "model": 0.6,
-    "without_intersections": 0.581,
-    "neighbour_rule": 0.488,
-    "counts_only_rule": 0.538
+  "by_chance": [
+   {
+    "group": "(-0.001, 0.05]",
+    "streets": 4693,
+    "said": 0.015,
+    "happened": 0.017
    },
-   "1114_picks": {
-    "model": 0.479,
-    "without_intersections": 0.422,
-    "neighbour_rule": 0.427,
-    "counts_only_rule": 0.455
-   }
-  },
-  "second": {
-   "458_picks": {
-    "model": 0.623,
-    "without_intersections": 0.579,
-    "neighbour_rule": 0.492,
-    "counts_only_rule": 0.516
+   {
+    "group": "(0.05, 0.1]",
+    "streets": 614,
+    "said": 0.071,
+    "happened": 0.058
    },
-   "1114_picks": {
-    "model": 0.445,
-    "without_intersections": 0.419,
-    "neighbour_rule": 0.419,
-    "counts_only_rule": 0.443
+   {
+    "group": "(0.1, 0.2]",
+    "streets": 637,
+    "said": 0.144,
+    "happened": 0.12
+   },
+   {
+    "group": "(0.2, 0.35]",
+    "streets": 329,
+    "said": 0.265,
+    "happened": 0.245
+   },
+   {
+    "group": "(0.35, 0.5]",
+    "streets": 191,
+    "said": 0.409,
+    "happened": 0.434
+   },
+   {
+    "group": "(0.5, 0.65]",
+    "streets": 86,
+    "said": 0.578,
+    "happened": 0.491
+   },
+   {
+    "group": "(0.65, 1.0]",
+    "streets": 91,
+    "said": 0.752,
+    "happened": 0.792
    }
-  }
+  ],
+  "by_evidence": [
+   {
+    "group": "count on the same street",
+    "streets": 2800,
+    "said": 0.067,
+    "happened": 0.061
+   },
+   {
+    "group": "intersection count",
+    "streets": 2157,
+    "said": 0.113,
+    "happened": 0.109
+   },
+   {
+    "group": "road only",
+    "streets": 1684,
+    "said": 0.036,
+    "happened": 0.038
+   }
+  ],
+  "by_evidence_when_chance_is_high": [
+   {
+    "group": "count on the same street",
+    "streets": 260,
+    "said": 0.399,
+    "happened": 0.386
+   },
+   {
+    "group": "intersection count",
+    "streets": 366,
+    "said": 0.45,
+    "happened": 0.436
+   },
+   {
+    "group": "road only",
+    "streets": 71,
+    "said": 0.321,
+    "happened": 0.334
+   }
+  ]
  },
  "no_street_counts_nearby": {
   "random_in_100": 6.9,
   "over_in_top_100": {
-   "model": 61,
+   "model": 67,
    "without_intersections": 23,
    "neighbour_rule": 16,
    "counts_only_rule": 71
   },
   "counts_only_lead_95": [
-   0,
-   18
+   -6,
+   9
   ],
-  "sentence": "Where there are no street counts nearby, intersection counts lift the model from 23 to 61 of its top 100. Just reading those counts, with no AI, finds 71. The simple rule did better here, though its lead could be small. This was measured on the streets used to build the method."
+  "sentence": "This test is much harsher than real use. It hides every street count in whole 3 km squares, but only 2 of 3,579 uncounted streets with an intersection count have no street count within 500 m. In it, intersection counts lift the model from 23 to 67 of its top 100. Just reading those counts, with no AI, finds 71. The simple rule did better here, though that could be luck. This was measured on the streets used to build the method."
  },
  "intersection_estimates_not_shown": {
   "rule": "Above the highest street count the city ever took on that class of street, or more than 3 times the cars of every main road at the same corner.",
@@ -391,16 +217,6 @@
     "within_factor_2": 0.896,
     "found_over": 53,
     "over_again": 0.774
-   }
-  },
-  "intersection_estimates_locked": {
-   "Collector": {
-    "streets": 293,
-    "within_factor_2": 0.857
-   },
-   "Local": {
-    "streets": 410,
-    "within_factor_2": 0.915
    }
   }
  },
@@ -1957,7 +1773,7 @@
   10387102
  ],
  "notes": [
-  "trial is the locked quarter, scored after the method was final, and once more after a data bug was fixed (see locked_quarter_openings). trial_folds is the other three quarters, where the method was chosen, so it may flatter the model a little.",
+  "test_sentence is version 2 on the locked quarter, frozen in locked_test.json. Everything else is the present model on the other three quarters, where the method was chosen, so it may flatter the model a little.",
   "The city chose which streets to count, so results on uncounted streets may be lower.",
   "Accuracy alone would mislead: calling every street within the guideline is right 93% of the time and finds nothing. That is why each figure stands next to its base rate.",
   "An intersection count is cars entering plus leaving by that street for 8 or 14 hours, scaled to a day. It is an estimate from a real count, not a street count.",

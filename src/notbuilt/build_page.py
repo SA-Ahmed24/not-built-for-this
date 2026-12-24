@@ -16,7 +16,7 @@ from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 from notbuilt import audience as audience_step
-from notbuilt import config
+from notbuilt import config, model
 
 # Line simplifying tolerance in metres: smaller than a road is wide, so invisible.
 SIMPLIFY_METRES = 3
@@ -248,20 +248,23 @@ def next_list(table):
     return one_per_street(first.row.tolist(), table)[:NEXT_STREETS]
 
 
-def comparison(report):
-    """The locked test: the AI against the simple rules, in the report's own numbers."""
-    trial = report["trial"]
-    picks = trial["458_picks"]
+def comparison(locked):
+    """Version 2's locked test: the AI against the simple rules, in the report's numbers.
+
+    The current model has no such score, because those streets were already used twice.
+    """
+    test = locked["over_the_guideline"]["trial"]
+    picks = test["458_picks"]
     rules = ["neighbour_rule", "counts_only_rule"]
     return {
         "model": round(100 * picks["model"]),
         "neighbour": round(100 * picks["neighbour_rule"]),
         "counts": round(100 * picks["counts_only_rule"]),
-        "random": round(100 * trial["random"]),
+        "random": round(100 * test["random"]),
         # The rule fixed before testing: a win needs the whole 95% range above zero.
         "drew": [rule for rule in rules if picks["model_lead_95"][rule][0] <= 0],
         # Opened a second time after a data bug, so the first result is shown too.
-        "first": round(100 * report["locked_quarter_openings"]["first"]["458_picks"]["model"]),
+        "first": round(100 * locked["openings"]["first"]["458_picks"]["model"]),
     }
 
 
@@ -313,7 +316,7 @@ def downloaded_on():
     return f"{day.day} {day:%B %Y}"
 
 
-def page_data(table, audience, audience_report, report):
+def page_data(table, audience, audience_report, report, locked):
     """Headline, test results, caveats and the ranked list."""
     row_of = dict(zip(table.segment_id, table.row))
 
@@ -325,7 +328,9 @@ def page_data(table, audience, audience_report, report):
         "details": headline(report)[1],
         "downloaded": downloaded_on(),
         "trips": json.loads((config.REPORTS / "trips.json").read_text())["line"],
-        "compared": comparison(report),
+        "compared": comparison(locked),
+        # How far an estimate moves towards the street's own intersection count.
+        "own_count_percent": round(100 * model.OWN_COUNT_SHARE),
         **gains_and_limits(report),
         "next": next_list(table),
         "beside": rows(report["next_to_an_over_count"]),
@@ -347,10 +352,11 @@ def build():
     audience = pd.read_parquet(config.PROCESSED / "audience.parquet")
     report = json.loads((config.REPORTS / "overload.json").read_text())
     spots_report = json.loads((config.REPORTS / "audience.json").read_text())
+    locked = json.loads((config.REPORTS / "locked_test.json").read_text())
     return {
         "map": map_data(table, street_list(table)),
         "who": who_data(table, audience),
-        "page": page_data(table, audience, spots_report, report),
+        "page": page_data(table, audience, spots_report, report, locked),
     }
 
 

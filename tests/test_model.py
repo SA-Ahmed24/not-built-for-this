@@ -5,13 +5,15 @@ import pytest
 from shapely.geometry import LineString, box
 
 from notbuilt import model
-from notbuilt.config import CRS_METRES
+from notbuilt.config import CRS_METRES, PROCESSED
+from notbuilt.exam import locked_quarter
 
 
 @pytest.fixture
 def city(monkeypatch):
     """500 counted roads on a 6 km square. Traffic depends on the road class plus noise."""
     monkeypatch.setattr(model, "TREES", {"max_iter": 30, "max_leaf_nodes": 4})  # quick
+    monkeypatch.setattr(model, "BLOCK_M", 1000)  # enough squares to hide areas in a small city
     rng = np.random.default_rng(0)
     known = pd.DataFrame(rng.uniform(0, 6000, (500, 2)), columns=["x", "y"])
     known["road_class"] = known["official_class"] = rng.choice(["Local", "Collector"], 500)
@@ -37,6 +39,23 @@ def test_area_folds_keep_squares_and_streets_apart(city):
         assert not set(names[train]) & set(names[test])
 
 
+def test_no_locked_road_is_ever_scored(city, monkeypatch):
+    X, known, _ = city
+    locked = np.arange(0, 500, 4)
+    monkeypatch.setattr(model, "locked_quarter", lambda ids: np.isin(ids, locked))
+    for folds in model.exam_folds(X, known).values():
+        used = np.concatenate([rows for fold in folds for rows in fold])
+        assert not set(known["segment_id"].iloc[used]) & set(locked)
+        tested = np.concatenate([test for _, test in folds])
+        assert len(tested) == len(set(tested)) == 375  # every other road, once
+
+
+@pytest.mark.skipif(not (PROCESSED / "exam.parquet").exists(), reason="needs the city data")
+def test_no_locked_road_is_in_the_exam_file():
+    scored = pd.read_parquet(PROCESSED / "exam.parquet")
+    assert not locked_quarter(scored["segment_id"]).any()
+
+
 def test_hidden_counts_cannot_reach_their_own_estimate(city):
     """Changing the counts in one fold must not change anything predicted for that fold."""
     X, known, corners = city
@@ -50,6 +69,26 @@ def test_hidden_counts_cannot_reach_their_own_estimate(city):
     columns = ["estimate", "class_median", "neighbour_load", "evidence"]
     pd.testing.assert_frame_equal(before.loc[:149, columns], after.loc[:149, columns])
     assert not before.loc[150:, "estimate"].equals(after.loc[150:, "estimate"])
+
+
+def test_only_quiet_streets_without_a_near_street_count_are_blended():
+    inputs = pd.DataFrame(
+        {
+            "corner_year": [2020, 2020, 2020, 2011, 2020],
+            "street_same_m": [np.nan, 900, 100, 900, 900],
+        }
+    )
+    roads = pd.DataFrame(
+        {"official_class": ["Local"] * 4 + ["Major Arterial"], "corner_newest": 8.0}
+    )
+    # The trees say 7 and the intersection says 8. Moved 30%: no count on the street, or only a
+    # far one. Not moved: a near one, an old intersection count, a main road.
+    assert model.blend(np.full(5, 7.0), inputs, roads).tolist() == pytest.approx(
+        [7.3, 7.3, 7, 7, 7]
+    )
+    # Without intersection counts there is nothing to blend.
+    unseen = inputs.drop(columns="corner_year")
+    assert model.blend(np.full(5, 7.0), unseen, roads).tolist() == [7] * 5
 
 
 def street_table(names, xy):

@@ -11,12 +11,12 @@ The city's [Road Classification System](https://www.toronto.ca/services-payments
 ## What we found
 
 - **108 of 1,453** local street stretches counted since 2022 carried more than 2,500 vehicles a day (about 1 in 13). They are on 84 streets. The city chose what to count, so this says nothing about uncounted streets.
-- **The hit list is a draw.** On counted streets locked away until the end, 62% of the model's top picks were over, against 49% for "check next to a street already counted over" and 6% at random. That lead is too close to call. We scored the locked streets twice because of a data bug: some side streets had been given the main road's traffic. The first score was 60%.
-- **Daily estimates did improve.** On the locked roads, 86% of estimates were within a factor of 2 of the count, against 82% without intersection counts and 70% from guessing by road type.
-- **Sometimes a simple rule beats the model.** Where there are no street counts nearby, intersection counts lift the model from 23 to 61 of its top 100. Just reading those counts, with no AI, finds 71. The simple rule did better here, though its lead could be small. This was measured on the streets used to build the method.
-- **There is a ceiling.** When the city recounts a local street it found over, it is over again 77% of the time.
-- **"Who drives here" agrees better with real trips, but is not measured.** The overlap between where simulated drivers and real morning ride-hail trips go rose from 56% to 74% (on wards that did not set the trip distance, though we had seen their scores). A guess that ignores distance gets 37%.
-- **We cannot blame navigation apps.** In our simulation, the busiest 5% of road length carries 64% of the driving when everyone takes the fastest route, and 61% when drivers spread over similar routes. Both are simulated.
+- **Our hit list did not clearly beat simple rules.** Our locked test hid a quarter of the counted streets until the method was final. The model at the time (version 2) was right on 62% of its top picks, against 49% and 52% for two rules that need no AI. That is a draw.
+- **Daily estimates did improve.** In the same test, 86% of estimates were within a factor of 2 of the count, against 82% without intersection counts and 70% from guessing by road type.
+- **A simple rule still keeps up.** In a test much harsher than real use, the current model found 67 over streets in its top 100, and just reading the intersection counts found 71. That could be luck. This was measured on streets used to build the method.
+- **"Who drives here" is an estimate.** Its overlap with where real morning ride-hail trips go rose from 56% to 74% (a guess that ignores distance gets 37%). That is agreement, not accuracy.
+
+The current model has changed a little since the locked test and **has no locked score**. See [Limits](#limits).
 
 ## Who it is for
 
@@ -63,6 +63,9 @@ for step in download prepare simulate audience validate_trips intersections mode
   PYTHONPATH=src .venv/bin/python -m notbuilt.$step || break
 done
 
+# Optional: rerun the test of the 30% step (about 2 minutes)
+PYTHONPATH=src .venv/bin/python -m notbuilt.blend_test
+
 # Check
 .venv/bin/python -m pytest -q
 .venv/bin/ruff check src tests
@@ -86,6 +89,7 @@ done
 | `src/notbuilt/locked_streets.txt` | The ids of the streets kept for the locked test |
 | `src/notbuilt/model.py` | Estimates daily vehicles on every road |
 | `src/notbuilt/overload.py` | Compares counts with the guideline and ranks what to count next |
+| `src/notbuilt/blend_test.py` | Optional: reruns the test of the 30% step |
 | `src/notbuilt/build_page.py` | Writes the page's data files |
 | `docs/` | The web page |
 | `reports/` | The numbers each step produced |
@@ -97,7 +101,12 @@ done
 - A count is often only a few days and can be years old. Some cover one direction only. The summary file we use does not say which, but the city's raw 15-minute files do.
 - Intersection counts cover 8 or 14 hours and are scaled to a day. They are estimates, not street counts. Where roads meet diagonally we cannot tell which side is which, so we drop that intersection.
 - "Not counted" means no usable street count in the data we use. Counts with no usable weekday figure are left out.
-- The locked test is small, so its ranges are wide. The model's 62% has a 95% range of 47% to 80%.
+- The locked test is small, so its ranges are wide: version 2's 62% has a 95% range of 47% to 80%. It is frozen in `reports/locked_test.json`. Those streets were scored twice because of a data bug (some side streets had been given the main road's traffic); the first score was 60%.
+- The current model adds one step: when a street's intersection was counted and no street count on the same street is within 500 m, the estimate moves 30% of the way to that count. The 30% was picked after seeing results, and the current model has no locked score.
+- The harsh test hides every street count in whole 3 km squares. In real use, only 2 of 3,579 uncounted streets with an intersection count have no street count within 500 m.
+- The published estimates learn from every count, including the locked streets. Only the tests hide streets.
+- There is a ceiling: when the city recounts a local street it found over, it is over again 77% of the time.
+- We cannot say navigation apps cause any of this. In our simulation the busiest 5% of road length carries 64% of driving on fastest routes and 61% when drivers spread over similar routes. Both are simulated.
 - "Local" is the city's road class. It does not always mean a residential street.
 - Uncounted streets are never called over. They are only "worth checking".
 - Chances are tested on counted streets, which the city chose. Some uncounted streets have too little evidence for a number.

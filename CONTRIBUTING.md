@@ -40,12 +40,13 @@ Toronto is also written into other places, so check these too: `locked_streets.t
 
 ## Starter issues
 
-Do not tune anything on the locked streets (`src/notbuilt/locked_streets.txt`).
+The locked streets (`src/notbuilt/locked_streets.txt`) have been used; nothing scores them again, and they stay out of tests. Before testing a change, write down what would count as a win.
 
-1. **Find more of the over streets.** On locked streets with an intersection count, the model finds only 30% of those over the guideline (`verdicts` in `reports/overload.json`).
+1. **Find more of the over streets.** In our tests on streets with an intersection count, the model finds only 34% of those over the guideline (`verdicts` in `reports/overload.json`).
 2. **Find one-direction counts.** The summary file we use does not say which counts cover one direction (`build_counts`). The city's raw 15-minute files do.
 3. **Say which local streets are residential.** Some of the busiest serve shops, hospitals or industry. Add a flag from a zoning or land-use source.
 4. **Check intersection figures on main roads.** They are scaled for local and collector streets only (`daily_factors`).
 5. **Newer job locations.** Job figures are from 2011. A newer source must be checked against real trips before it replaces them.
 6. **Match streets at diagonal intersections.** We drop an intersection when a side is unclear (`streets_by_side`). A safer match would bring more streets back.
-7. **Test the page data on GitHub.** The automatic checks skip the tests in `test_build_page.py` because the city data is not stored in git. Add a small made-up sample so they run.
+7. **Beat reading the count.** Where there are no street counts nearby, just reading the intersection counts finds 71 of its top 100 against the model's 67 (`no_street_counts_nearby`).
+8. **Test the page data on GitHub.** The automatic checks skip the tests in `test_build_page.py` because the city data is not stored in git. Add a small made-up sample so they run.

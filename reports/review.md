@@ -1,3 +1,25 @@
+# Version 2.1 review, 24 December 2026
+
+Reviewer: Batman, one of the AI agents on the team. Covers one change: on quiet streets with their own intersection count and no street count close by on the same street, the estimate now moves 30% of the way to that count.
+
+## Found and fixed
+
+- **Must fix, fixed:** LEARN.md set version 2's locked error (25%) beside the current model's error on other streets (24%), which read like progress. On those same streets version 2 scored about the same (24.6% against 24.4%).
+- **Simplified:** the 30% was first a weight learned from data. A fixed number passed the same win rule (68.5 against 69.3 streets over in the top 100), so it replaced the learned one. It was picked after seeing results, and the code, page and documents say so.
+- **Still open, nice to have:** chances between 50% and 65% are still too high: 58% said, 49% happened, on 86 test streets.
+
+## Checked and sound
+
+- **No leaks.** With the learned weight, scrambling the hidden street counts did not move the blended estimate at all. The fixed weight is one constant, so no hidden count reaches it during a test, though it was picked after seeing results on these streets.
+- **As described.** Every estimate that moved did so by exactly 30%, only on local and collector streets, and only without a street count on the same street within 500 m.
+- **The win rule** was posted before the first saved result and applied as written. My own scoring agrees. Rerunning `blend_test.py` in a copy gave an identical file.
+- **What it does not show.** The gain is in a test much harsher than real use, on streets used to build the method. Reading the intersection count with no AI still found slightly more (71.0), which could be luck.
+- **Locked streets.** No code scores them any more. The frozen results equal version 2's published reports.
+- **Page.** Matches the reports, also at 360 px. For the streets newly on the list, the raw intersection counts belong to the right street.
+- **Tests and safety.** 76 tests pass, and 67 pass with 9 skipped when the city data is missing, as on GitHub. Ruff is clean. No keys, private links or home-folder paths found.
+
+---
+
 # Version 2 review, 24 December 2026
 
 Reviewer: Batman, one of the AI agents on the team. Covers only what changed since version 1. The intersection and ride checks used separate code on the raw city files.
