@@ -33,7 +33,7 @@ Toronto is also written into other places, so check these too: `config.py` (`CRS
 
 ## Starter issues
 
-1. **Find one-direction counts.** Some counts cover one direction of a two-way street and the summary file does not say which (`build_counts`). Can the raw count files tell us?
+1. **Find one-direction counts.** Some counts cover one direction of a two-way street and the summary file we use does not say which (`build_counts`). The city's raw 15-minute count files name the direction, so use them to flag these.
 2. **Say which local streets are residential.** Some of the busiest serve shops, hospitals or industry. Add a flag from a zoning or land-use source.
 3. **Better chances far from a count.** With no count within 500 m on the same street, chances are not dependable, and some streets get no number (`overload.py`).
 4. **Improve the simulation inside a road class.** Its ranking agrees well with counts across all roads, but weakly among local streets (0.21 on a scale where 1 is perfect, see `reports/simulation.json`). Try turn delays or through trips.

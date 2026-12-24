@@ -4,7 +4,7 @@ A map of which Toronto local and collector streets were counted carrying more tr
 
 **Live page: https://sa-ahmed24.github.io/not-built-for-this/**
 
-![The map with a street's card open](docs/screenshot.png)
+![The map, with counted streets over the guideline in orange](docs/screenshot.png)
 
 The city's [Road Classification System](https://www.toronto.ca/services-payments/streets-parking-transportation/traffic-management/road-classification-system/about-the-road-classification-system/) says a local street should carry under 2,500 vehicles a day, and a collector street 2,500 to 8,000. "Over the guideline" does not mean illegal or dangerous.
 
@@ -68,7 +68,7 @@ done
 | File | Job |
 |---|---|
 | `src/notbuilt/config.py` | Shared folders, map projection, road classes, random seed |
-| `src/notbuilt/download.py` | Fetches the city's files |
+| `src/notbuilt/download.py` | Fetches the city's files and records the date |
 | `src/notbuilt/prepare.py` | Cleans them into roads, counts and neighbourhoods |
 | `src/notbuilt/network.py` | Turns roads into a driving network; fixes bridges that looked like junctions |
 | `src/notbuilt/simulate.py` | Simulates car commutes and counts cars per road |
@@ -83,14 +83,14 @@ done
 
 ## Limits
 
-- A count is often only a few days, can be years old, and sometimes covers one direction only. The file does not say which.
-- Counts with no usable weekday figure are left out.
+- A count is often only a few days and can be years old. Some cover one direction only. The summary file we use does not say which, but the city's raw 15-minute files do.
+- We use the city's midblock count summary only. Counts with no usable weekday figure are left out, and the city publishes other counts (such as at intersections) that we do not use. "Not counted" means not in the data we use.
 - "Local" is the city's road class. It does not always mean a residential street.
 - Uncounted streets are never called over. They are only "worth checking".
 - Chances are reliable near an existing count on the same street (within 500 m), less so elsewhere.
 - The simulation covers car commutes only. No live congestion, turns or signals. Speeds are assumed.
 - Job locations come from 2011. Population and occupations come from the 2021 census.
-- "Who drives here" is based on where simulated drivers live. It tracks no real person. Nothing here is Google data.
+- "Who drives here" is based on where simulated drivers live. Cars from outside the city are left out. It tracks no real person. Nothing here is Google data.
 
 ## Data and licence
 

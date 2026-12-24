@@ -6,6 +6,10 @@ const COORD_SCALE = 100000; // must match build_page.py
 const LAT_SQUEEZE = Math.cos((43.72 * Math.PI) / 180); // a degree of longitude is shorter here
 const ABOVE = 115; // an audience index this high or higher is "clearly above average"
 const BELOW = 85; // and this low or lower is "clearly below"
+// Too few streets with higher chances were tested to say more than "more than half".
+const HALF = 50;
+// The city publishes other counts too, so we only speak for the file we use.
+const NO_COUNT = "No usable count in the city's street count file";
 const GROUP_NAMES = {
   students: "Students' age", tech: "Tech", finance: "Finance", health: "Health",
   trades: "Trades", sales: "Sales", seniors: "Seniors",
@@ -502,12 +506,13 @@ function listenToSearch() {
 
 const worthChecking = (row) => statusOf(row) === "check_first" || noNumber.has(row);
 
-/** A chance as a plain count of streets, never for the ones we can't vouch for. */
+/** A chance as a plain count of streets: the only place a chance is put into words. */
 function chanceWords(row) {
   if (noNumber.has(row)) return "Too few similar streets were tested to give a number.";
   const chance = data.p[row];
   if (chance < 0) return "";
-  const share = chance < 5 ? "fewer than 1 in 20" : `about ${Math.round(chance / 10) || 1} in 10`;
+  let share = "more than half of";
+  if (chance <= HALF) share = chance < 5 ? "fewer than 1 in 20" : `about ${Math.round(chance / 10) || 1} in 10`;
   return `The model's estimate: ${share} streets like this turn out to be over.`;
 }
 
@@ -523,10 +528,9 @@ function verdict(row) {
   if (status === "over") return ["Over the city's guideline", "", status];
   if (status === "within") return ["Within the city's guideline", "", status];
   if (status === "old_count") return [`Counted in ${data.y[row]}: too old to judge`, `Counts before ${page.recent_year} are not used for a verdict.`, status];
-  const missing = unusable.has(row) ? "No usable weekday count" : "Never counted";
-  if (worthChecking(row)) return [`${missing}: worth checking`, whyUncounted(row), "check_first"];
-  if (status === "not_counted") return [missing, whyUncounted(row), status];
-  return [data.v[row] ? "No guideline comparison" : missing,
+  if (worthChecking(row)) return [`${NO_COUNT}: worth checking`, whyUncounted(row), "check_first"];
+  if (status === "not_counted") return [NO_COUNT, whyUncounted(row), status];
+  return [data.v[row] ? "No guideline comparison" : NO_COUNT,
     "This page only compares local and collector streets with the guideline.", status];
 }
 
@@ -588,7 +592,7 @@ function summary(row) {
     text = `${number(data.v[row])} vehicles a day counted in ${data.y[row]}`;
     if (status === "over" || status === "within") text += `, ${status} the city's guideline for a ${data.l[row] === 2500 ? "local" : "collector"} street`;
   } else {
-    text = unusable.has(row) ? "no usable weekday count" : "never counted";
+    text = "no usable count in the city's street count file";
     if (worthChecking(row)) text += ", worth checking";
   }
   return `${where} (${hoodOf(row)}): ${text}. ${location.origin}${location.pathname}#${slug}`;
@@ -617,7 +621,34 @@ function others(street) {
   const counted = judged.length
     ? `${over} of ${judged.length} recently counted stretches with a guideline ${over === 1 ? "is" : "are"} over it.`
     : "No stretch has a recent count that can be compared with a guideline.";
-  return el("p", { class: "note" }, `${counted} This street has ${rows.length} stretches: tap one on the map to see it.`);
+  return el("p", { class: "note" }, `${counted} This street has ${rows.length} stretches: tap one on the map, or step through them here.`);
+}
+
+/** A street's stretches in order from one end to the other (west-east or north-south). */
+function inOrder(street) {
+  const rows = members[street];
+  const extent = (axis) => Math.max(...rows.map((row) => boxes[row][axis + 2])) - Math.min(...rows.map((row) => boxes[row][axis]));
+  const axis = extent(0) >= extent(1) ? 0 : 1;
+  return [...rows].sort((a, b) => boxes[a][axis] + boxes[a][axis + 2] - boxes[b][axis] - boxes[b][axis + 2]);
+}
+
+/** Buttons to reach every stretch without tapping the map. */
+function stepper(street, row) {
+  const rows = inOrder(street);
+  if (rows.length < 2) return "";
+  const at = rows.indexOf(row);
+  const button = (id, label, step) => {
+    const node = el("button", { type: "button", class: "action", id }, label);
+    node.addEventListener("click", () => {
+      selected = { street, row: rows[(at + step + rows.length) % rows.length] };
+      renderCard();
+      fit([selected.row], 900);
+      $(id).focus({ preventScroll: true });
+    });
+    return node;
+  };
+  return el("div", { class: "stepper" }, button("previous", "Previous stretch", -1),
+    el("span", { class: "note" }, `${at + 1} of ${rows.length}`), button("next-stretch", "Next stretch", 1));
 }
 
 function renderCard() {
@@ -634,12 +665,13 @@ function renderCard() {
       ? el("p", { class: "big" }, number(volume), el("span", { class: "unit" }, ` vehicles a day, counted ${data.y[row]}`))
       : el("p", { class: "note" }, unusable.has(row)
         ? "The city counted this stretch, but there is no weekday figure we can use."
-        : "No vehicle count has been taken on this stretch."),
+        : "That file has no count for this stretch."),
     el("p", { class: `verdict ${tone}` }, title),
     el("p", { class: "note" }, [detail, guideline(row)].filter(Boolean).join(" ")),
     volume && data.l[row] ? bar(volume, data.l[row]) : "",
     page.odd[row] ? el("p", { class: "note" }, `Treat this count with care: ${page.odd[row]}.`) : "",
     others(street),
+    stepper(street, row),
     whoDrives(row),
     copyButton(row),
   );
@@ -660,6 +692,8 @@ function choose(street, row, move) {
   } else {
     drawFull();
   }
+  // Keyboard and screen reader users land on the answer, not back at the top.
+  $("card").querySelector("h2").focus({ preventScroll: true });
   $("panel").scrollTop = $("card").offsetTop - document.querySelector("header").offsetHeight;
 }
 
@@ -723,7 +757,7 @@ function fillLists() {
   const { model, rule, random, drew } = page.compared;
   $("test-result").textContent = `The AI ${drew ? "drew with" : "beat"} a simple rule that needs no AI, looking next to streets already counted over: in testing ${model}% against ${rule}% of picks were over the guideline${drew ? ", too close to call" : ""}. Random picks: ${random}%.`;
   $("next").replaceChildren(...page.next.map((row) => listItem(row, [
-    unusable.has(row) ? "No usable weekday count." : "",
+    `${NO_COUNT}.`,
     besideRows.has(row) ? "Next block counted over." : "",
     chanceWords(row),
   ].filter(Boolean).join(" "))));

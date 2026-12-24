@@ -33,7 +33,7 @@ Follow the data: roads → routes → trips → audience → model → ranges an
 
 ## 4. The audience index
 
-**What.** For each road, mix the group shares of the neighbourhoods its simulated drivers come from. Divide by the city share. 100 is average.
+**What.** For each road, mix the group shares of the neighbourhoods its simulated drivers come from. Divide by the city share. 100 is average. Only drivers who live in Toronto are in the mix; cars from outside the city are left out.
 **Why.** An advertiser wants to know if a group is more common on one road than usual.
 **Example.** A road gets 250 cars from each of four neighbourhoods where trades workers are 20%, 16%, 12% and 8%. Mix = 14%. If the city share is 12%, the index is 117.
 **Trust rule.** A road needs at least 500 simulated trips and about 3 neighbourhoods' worth of mix. "Effective number" = (total)² ÷ (sum of squares). Here it is 4.
