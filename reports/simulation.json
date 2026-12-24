@@ -1,0 +1,108 @@
+{
+ "notes": [
+  "Simulated car commutes (there and back), not measured traffic and not Google data.",
+  "Live congestion is ignored. Real navigation apps reroute around jams, which spreads traffic more than flow_nav does.",
+  "Nobody knows how people would drive with no app: flow_varied is a comparison scenario, not a measurement.",
+  "Driving speeds are an assumed table by road type. Trips with both ends outside the city, turn delays and signal delays are not simulated."
+ ],
+ "assumptions": {
+  "decay_per_minute": 0.08,
+  "outbound_share": 0.2,
+  "inbound_per_resident_driver": 0.35,
+  "gateway_weight": {
+   "Expressway": 5.0,
+   "Major Arterial": 1.0
+  },
+  "points_per_neighbourhood": 5,
+  "varied_rounds": 20,
+  "spread": 0.25,
+  "sensitivity_rounds": 5
+ },
+ "one_way_car_trips_per_day": 573723,
+ "mean_free_flow_trip_minutes": 16.9,
+ "gateways": 40,
+ "flow_nav": {
+  "gini": 0.9127,
+  "vkm_share_top_1pct_road_length": 0.2337,
+  "vkm_share_top_5pct_road_length": 0.7238,
+  "vkm_share_top_10pct_road_length": 0.8787,
+  "km_used": 2209.5,
+  "km_total": 5920.5,
+  "vehicle_km": 18297834
+ },
+ "flow_varied": {
+  "gini": 0.8986,
+  "vkm_share_top_1pct_road_length": 0.2196,
+  "vkm_share_top_5pct_road_length": 0.6803,
+  "vkm_share_top_10pct_road_length": 0.8541,
+  "km_used": 3353.5,
+  "km_total": 5920.5,
+  "vehicle_km": 18475906
+ },
+ "spread_sensitivity": {
+  "0.1": {
+   "gini": 0.9069,
+   "vkm_share_top_1pct_road_length": 0.2278,
+   "vkm_share_top_5pct_road_length": 0.6966,
+   "vkm_share_top_10pct_road_length": 0.8695,
+   "km_used": 2448.7,
+   "km_total": 5920.5,
+   "vehicle_km": 18359871
+  },
+  "0.25": {
+   "gini": 0.9021,
+   "vkm_share_top_1pct_road_length": 0.2245,
+   "vkm_share_top_5pct_road_length": 0.6892,
+   "vkm_share_top_10pct_road_length": 0.8588,
+   "km_used": 2881.3,
+   "km_total": 5920.5,
+   "vehicle_km": 18461695
+  },
+  "0.5": {
+   "gini": 0.8839,
+   "vkm_share_top_1pct_road_length": 0.2115,
+   "vkm_share_top_5pct_road_length": 0.6527,
+   "vkm_share_top_10pct_road_length": 0.822,
+   "km_used": 3518.2,
+   "km_total": 5920.5,
+   "vehicle_km": 18725060
+  }
+ },
+ "spearman_with_counts": {
+  "all": {
+   "counted_segments": 13970,
+   "flow_nav": 0.704,
+   "flow_varied": 0.711
+  },
+  "Collector": {
+   "counted_segments": 2770,
+   "flow_nav": 0.17,
+   "flow_varied": 0.239
+  },
+  "Expressway": {
+   "counted_segments": 35,
+   "flow_nav": 0.444,
+   "flow_varied": 0.429
+  },
+  "Local": {
+   "counted_segments": 6136,
+   "flow_nav": 0.202,
+   "flow_varied": 0.227
+  },
+  "Major Arterial": {
+   "counted_segments": 3019,
+   "flow_nav": 0.107,
+   "flow_varied": 0.118
+  },
+  "Minor Arterial": {
+   "counted_segments": 1692,
+   "flow_nav": 0.159,
+   "flow_varied": 0.167
+  },
+  "Ramp": {
+   "counted_segments": 318,
+   "flow_nav": -0.092,
+   "flow_varied": 0.116
+  }
+ }
+}

@@ -1,0 +1,105 @@
+import numpy as np
+import pandas as pd
+
+from sameroads import audience, network, simulate
+
+
+def toy_roads(rows):
+    """rows: (from, to, oneway, length_m)"""
+    table = pd.DataFrame(rows, columns=["from_node", "to_node", "oneway", "length_m"])
+    table["speed_kmh"] = 60.0  # 1000 m takes 1 minute
+    return table
+
+
+def toy_net(roads):
+    nodes, edges = network.directed_edges(roads)
+    return {"n": len(nodes), "n_seg": len(roads), **edges}
+
+
+def one_commute(start, end, cars):
+    places = {
+        "depart": np.array([start, end]),
+        "arrive": np.array([start, end]),
+        "hood": np.array([0, 1]),
+        "n_hoods": 2,
+    }
+    return places, np.array([[0.0, cars], [0.0, 0.0]])
+
+
+def total_flow(net, places, trips):
+    return simulate.drive(net, places, trips, net["minutes"]).sum(axis=1).tolist()
+
+
+def test_one_way_streets_are_respected():
+    # A one-way shortcut 0->1, and a long two-way road back.
+    net = toy_net(toy_roads([(0, 1, 1, 1000), (0, 2, 0, 3000), (2, 1, 0, 3000)]))
+    # Out on the shortcut, back the long way.
+    assert total_flow(net, *one_commute(0, 1, 10)) == [10, 10, 10]
+
+
+def test_direction_code_minus_one():
+    _, edges = network.directed_edges(toy_roads([(0, 1, -1, 1000)]))
+    assert edges["u"].tolist() == [1] and edges["v"].tolist() == [0]
+
+
+def test_parallel_roads_keep_the_fastest_instead_of_adding():
+    net = toy_net(toy_roads([(0, 1, 0, 2000), (0, 1, 0, 1000)]))
+    matrix, _, _ = network.make_graph(net["n"], net["u"], net["v"], net["minutes"])
+    assert np.isclose(matrix[0, 1], 1.0)
+    assert total_flow(net, *one_commute(0, 1, 4)) == [0, 8]
+
+
+def test_trips_add_up_along_a_tree_and_keep_their_home():
+    #  0 - 1 - 2
+    #      |
+    #      3
+    net = toy_net(toy_roads([(0, 1, 0, 1000), (1, 2, 0, 1000), (1, 3, 0, 1000)]))
+    places = {
+        "depart": np.array([0, 2, 3]),
+        "arrive": np.array([0, 2, 3]),
+        "hood": np.array([0, -1, -1]),
+        "n_hoods": 1,
+    }
+    trips = np.zeros((3, 3))
+    trips[0, 1], trips[0, 2] = 5, 7
+    by_hood = simulate.drive(net, places, trips, net["minutes"])
+    assert by_hood[:, 0].tolist() == [24, 10, 14]  # there and back
+    assert by_hood[:, 1].sum() == 0
+
+
+def test_gravity_sends_every_driver_and_prefers_near_jobs():
+    places = {
+        "hood": np.array([0, 1, 2, -1]),
+        "drivers": np.array([100.0, 0, 0, 0]),
+        "jobs": np.array([0.0, 50, 50, 0]),
+        "gate_weight": np.array([0.0, 0, 0, 1]),
+    }
+    trips = simulate.gravity_trips(np.array([[0.0, 5, 30, 10]] * 4), places)
+    assert np.isclose(trips[0].sum(), 100)
+    assert trips[0, 1] > trips[0, 2]
+    assert np.isclose(trips[0, 3], 100 * simulate.OUTBOUND_SHARE)
+    assert np.isclose(trips[3].sum(), 100 * simulate.INBOUND_PER_RESIDENT)
+
+
+def test_concentration_is_zero_when_even_and_high_when_not():
+    length = np.full(100, 100.0)
+    even = simulate.concentration(np.ones(100), length)
+    assert abs(even["gini"]) < 1e-9
+    assert np.isclose(even["vkm_share_top_10pct_road_length"], 0.1)
+    uneven = simulate.concentration(np.r_[1000.0, np.zeros(99)], length)
+    assert uneven["gini"] > 0.98
+    assert uneven["vkm_share_top_1pct_road_length"] == 1.0
+
+
+def test_audience_index_compares_the_road_mix_with_the_city():
+    hoods = pd.DataFrame({"hood_id": [1, 2, 3], "population": 100, "occupation_total": 100})
+    for group in audience.DENOMINATORS:
+        hoods[f"g_{group}"] = [30, 10, 20]  # city share is 20%
+    hood_flows = pd.DataFrame(
+        {"segment_id": [7, 8, 8, 8], "hood_id": [1, 1, 2, 3], "flow": [900.0, 400, 400, 400]}
+    )
+    result = audience.audience_index([7, 8, 9], hood_flows, hoods).set_index("segment_id")
+    assert np.isclose(result.tech_index[7], 150)
+    assert np.isclose(result.tech_index[8], 100)
+    # Segment 7 has one neighbourhood only and 9 has no trips at all.
+    assert result.reliable.tolist() == [False, True, False]

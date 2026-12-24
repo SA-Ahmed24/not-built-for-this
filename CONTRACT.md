@@ -12,6 +12,7 @@ Run a step with `PYTHONPATH=src .venv/bin/python -m sameroads.<step>`.
 | `simulate` | Flash | `flows.parquet`, `hood_flows.parquet`, `reports/simulation.json` |
 | `audience` | Flash | `audience.parquet` |
 | `model` | Mister Terrific | `predictions.parquet`, `reports/model.json` |
+| `insights` | Flash | `trips.parquet`, `stretches.parquet`, `reports/insights.json` |
 | `build_map` | Spider-Man | `docs/data/*` read by `docs/index.html` |
 
 **roads.parquet** (GeoParquet, EPSG:26917), one row per drivable segment:
@@ -41,27 +42,32 @@ and each group's denominator is documented in `prepare.py`; `geometry`
 `segment_id`, `predicted_volume`, `low`, `high` (80% range), `observed_volume` (null if uncounted),
 `confidence` (`counted` / `medium` / `low`)
 
-## Signature feature: The Road Not Taken
+## Signature feature: One city, three questions
 
-Pick any two places. See the route everyone is given, the **ghost routes** nobody is given, and a
-**Same Road Score**. The browser does the routing itself on our network, so no trip leaves the visitor's computer.
+This is a decision tool, not a trip planner. Nobody types in a route. The same simulated trips answer a
+different question for each kind of user, using only public data and without tracking anyone.
 
-One definition, used by both Python and JavaScript so results match:
+`insights.py` (owner Flash) first saves one shared table, then answers each question from it.
 
-- **Fastest route**: least driving minutes on the simulate.py network.
-- **Ghost route**: found by multiplying the minutes of roads already used by `GHOST_PENALTY` (1.5) and routing
-  again, up to 5 times. Keep one if its true time is at most 20% longer than the fastest and it shares under 60%
-  of its length with every route already kept. Local streets are penalised except within 1 km of either end,
-  because sending through-traffic down quiet residential streets is a harm, not a discovery.
-- **Same Road Score** (0 to 100): take 10 start intersections within 1.5 km of A and 10 end intersections within
-  1.5 km of B, so 100 neighbour trips. For every km of *your* fastest route, count how many of the 100 use it.
-  The score is the average over the route, weighted by length.
+**trips.parquet**: about 15,000 sampled home-based car trips under fastest-route driving (state the number):
+`trip_id`, `hood_id` (home), `minutes`, `segments` (list of segment_id). One-way trips from home are enough.
 
-`explore.py` (owner Flash) writes `reports/explore.json`:
-- `famous_trips`: 6 to 8 recognisable trips with coordinates, minutes, score and ghost routes (extra minutes each)
-- `score_percentiles`: scores of about 300 random city trips, so the page can say "more same-y than 80% of trips"
-- `two_minutes`: a sample of trips where drivers split evenly over routes at most 0, 1, 2 or 5 minutes slower.
-  For each: average extra minutes, share of vehicle-km on the busiest 1% and 5% of roads, km of road used
-- `ghost_roads`: top named streets (not Local) with much more `flow_varied` than `flow_nav`, with a minimum flow
+A **stretch** is what we recommend, since single segments are too short to name: consecutive segments of the
+same street between major crossings, both directions together, roughly 0.5 to 2 km. It has `stretch_id`, `name`
+("Dufferin St: Bloor St W to Dupont St"), `road_class`, `segment_ids`.
 
-`docs/data/network.json` (owner Spider-Man) holds the compact graph the browser routes on.
+1. **Advertiser: "Where do I reach the most different people like X?"**
+   The busiest roads carry many of the same drivers, so buying the top 5 pays to reach one crowd 5 times.
+   For everyone and for each audience group, pick up to 15 stretches one at a time, each time taking the one that
+   adds the most *new* people (greedy maximum coverage). A trip counts by its home area's share of that group.
+   Leave out Expressway and Ramp. Compare unique reach with simply taking the busiest stretches, for 1 to 15 signs.
+2. **City planner: "Which road would hurt most to close?"**
+   For about 150 heavily used stretches, close both directions, re-route only the trips that used it, and add up
+   extra minutes. Report average extra minutes per affected trip and total. Ignoring congestion makes this a
+   lower bound. This finds roads with no good backup, which is not the same list as the busiest roads.
+3. **Self-driving team: "Which roads should we map first?"**
+   Add roads in order of simulated use. For 1, 2, 5, 10, 20, 30 and 50% of road length: share of
+   vehicle-km covered, and share of trips that could be driven start to finish on those roads alone.
+
+Results go to `reports/insights.json` with sample sizes and plain notes, and stretches to `stretches.parquet`.
+Numbers are shares of simulated trips, never "people per day". Groups are neighbourhood estimates.
